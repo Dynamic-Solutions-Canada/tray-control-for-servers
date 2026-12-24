@@ -43,7 +43,8 @@ Translated wording uses the same terms as the in-app catalogs (`TrayControlForSe
 | Package identity | `DynamicSolutionsCA.TrayControlforServers`; publisher `CN=B55B96A5-F10C-49D3-8D0B-7260EDBE7625` (dev builds use `TechnicallyReal.TrayControlForServers`) |
 | Category | Developer tools > Utilities, as for Tray Control for WSL |
 | Pricing | Paid, US $0.99 (price tier Tier1012, sent by `store-publish.yml`), with a 7-day free trial, in all 240 markets, matching Tray Control for WSL (decided 2026-12-23). The trial and markets are set in Partner Center, not by the workflow (D-014) |
-| Age rating | To be answered in Partner Center |
+| Age rating | IARC questionnaire: all other app types, No to every question. "Online content" is No because "Our other apps" only lists the publisher's own Store-rated apps |
+| Organizational licensing | Not available: Microsoft locks bulk purchases for paid apps |
 | Privacy policy URL | https://www.dynamic-solutions.ca/privacy/tray-control-for-servers (live since 2026-12-23; the About page links it) |
 
 ## Screenshots
