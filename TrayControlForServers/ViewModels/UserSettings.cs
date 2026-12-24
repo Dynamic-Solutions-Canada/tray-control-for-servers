@@ -1,6 +1,8 @@
 using WinUIAppKit.Theming;
 using WinUIAppKit.Windowing;
 using TrayControlForServers.Models;
+using TrayControlForServers.Services.Docker;
+using TrayControlForServers.Services.Storage;
 
 namespace TrayControlForServers.ViewModels;
 
@@ -45,6 +47,21 @@ public sealed class UserSettings
 
     /// <summary>Show the PC the app runs on above the servers.</summary>
     public bool ShowThisPc { get; set; } = true;
+
+    /// <summary>Show the Docker containers of servers that have any. Each server can also be left out (<see cref="AddedServer.ShowDocker"/>).</summary>
+    public bool ShowDocker { get; set; } = true;
+
+    /// <summary>Have the servers ask image registries once a day whether there are newer images. Off until the user wants it, as it contacts others.</summary>
+    public bool CheckImageUpdates { get; set; }
+
+    /// <summary>The order of the stacks on every server's page.</summary>
+    public StackSort StackSort { get; set; }
+
+    /// <summary>A partition counts as nearly full from this percentage, if <see cref="WarnBelowFreeGigabytes"/> agrees.</summary>
+    public int WarnFromPercentFull { get; set; } = DiskLimits.Default.Percent;
+
+    /// <summary>A partition counts as nearly full with less than this left, if <see cref="WarnFromPercentFull"/> agrees.</summary>
+    public int WarnBelowFreeGigabytes { get; set; } = DiskLimits.Default.FreeGigabytes;
 
     /// <summary>Last normal position and size of the details window.</summary>
     public WindowPlacement? DetailsWindow { get; set; }

@@ -26,11 +26,13 @@ Translated wording uses the same terms as the in-app catalogs (`TrayControlForSe
 - This PC's own figures come from Windows, under the same rules, and can be hidden.
 - Readings are taken every second while the tray list or window is open, and every 10 seconds otherwise. Don't say that nothing is read while it is closed. The connection stays open the whole time. There is no history beyond the last minute and no logging; don't call it logging, alerting or uptime monitoring.
 - The disk percentage is how much of the time the busiest disk was working, not a share of its top speed; the network percentage is a share of the network card's link speed, not of the internet connection, and is missing where the server doesn't report one. Don't promise disk or network capacity.
+- Storage covers a server's own disks, looked at once a minute; not network shares. The warning shows in the app only, by limits the user sets.
+- Docker containers are looked at every 30 seconds. The app starts, stops, restarts, or pulls and recreates only what the user picks; it never updates anything by itself. Recreating needs a compose stack whose files are on the server, so don't promise it for every container. An update means a newer build of the same tag, looked for once a day and only when turned on. Don't promise finding newer versions, private Docker Hub images, or Docker on this PC.
 - The app never notifies: status is the tray dot, the tooltip and the window.
 - It connects only to servers the user added to its list.
 - It never accepts a server's identity. The user confirms a new one in Terminal; a changed one stops the connection with an explanation.
 - The editor leaves comments, order and unknown options as they are, and keeps one backup of the version before the last edit. Entries that share a section or come from an included file are read-only.
-- Privacy: no account, ads, analytics or telemetry. Server names, readings and settings stay on the PC. Beyond the user's servers, the only network request a Store install makes is the "Our other apps" page fetching the public promo list from GitHub when it opens.
+- Privacy: no account, ads, analytics or telemetry. Server names, readings and settings stay on the PC. Beyond the user's servers, the only network request a Store install makes is the "Our other apps" page fetching the public promo list from GitHub when it opens. With image update checks on (off by default), the user's servers, not the PC, ask the registries their images come from.
 - The interface is in English, Spanish, French, German, Simplified Chinese, Brazilian Portuguese and Japanese, following Windows or a choice in Settings. Server names, paths and system names are never translated.
 - Requires Windows 11 (the manifest's minimum version) with the OpenSSH client, which Windows 11 installs by default.
 

@@ -22,12 +22,17 @@ public static class RowIconButton
     /// <summary>The empty space on each side of the icon.</summary>
     public const double Inset = (Size - IconSize) / 2;
 
+    /// <summary>A button that belongs to a server.</summary>
     /// <param name="nameKey">
     /// The text for its tooltip and screen readers. It includes the server's name: a list of buttons all called
     /// "Terminal" can't be told apart by ear.
     /// </param>
     /// <param name="idPrefix">What its automation id starts with; the server's SSH name follows.</param>
-    public static Button Build(Server server, FontIcon icon, string nameKey, string idPrefix)
+    public static Button Build(Server server, FontIcon icon, string nameKey, string idPrefix) =>
+        Build(icon, UiText.Format(nameKey, ("name", ServerVisuals.Name(server))), idPrefix + server.Alias);
+
+    /// <param name="name">Its tooltip and accessible name, different from its neighbours'.</param>
+    public static Button Build(FontIcon icon, string name, string automationId)
     {
         icon.FontSize = IconSize;
         var button = new Button
@@ -44,10 +49,15 @@ public static class RowIconButton
             Content = icon,
         };
 
-        string name = UiText.Format(nameKey, ("name", ServerVisuals.Name(server)));
+        SetName(button, name);
+        AutomationProperties.SetAutomationId(button, automationId);
+        return button;
+    }
+
+    /// <summary>Set its tooltip and accessible name, for a button whose meaning changes.</summary>
+    public static void SetName(Button button, string name)
+    {
         ToolTipService.SetToolTip(button, name);
         AutomationProperties.SetName(button, name);
-        AutomationProperties.SetAutomationId(button, idPrefix + server.Alias);
-        return button;
     }
 }

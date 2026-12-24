@@ -1,7 +1,9 @@
 using System.IO;
 using TrayControlForServers.Models;
 using TrayControlForServers.Services.Config;
+using TrayControlForServers.Services.Docker;
 using TrayControlForServers.Services.Ssh;
+using TrayControlForServers.Services.Storage;
 using TrayControlForServers.Services.ThisPc;
 
 namespace TrayControlForServers.Services;
@@ -25,6 +27,8 @@ public sealed class ServerMonitorService : IDisposable
     private readonly Action _saveSettings;
     private readonly IMachine _machine;
     private readonly Func<bool> _showThisPc;
+    private readonly Func<DockerChoice> _docker;
+    private readonly Func<DiskLimits> _diskLimits;
     private readonly TimeProvider _time;
     private readonly Dictionary<string, ServerConnection> _connections = new(StringComparer.Ordinal);
     private readonly HashSet<object> _viewers = [];
@@ -40,8 +44,10 @@ public sealed class ServerMonitorService : IDisposable
     /// <param name="saveSettings">Saves those settings after this service changed the list.</param>
     /// <param name="machine">The PC the app runs on.</param>
     /// <param name="showThisPc">Whether the user wants it in the list, from the current settings.</param>
+    /// <param name="docker">What the user wants to see of containers, from the current settings.</param>
+    /// <param name="diskLimits">When a partition counts as nearly full, from the current settings.</param>
     public ServerMonitorService(SshConfigStore config, ISshLauncher launcher, Func<List<AddedServer>> added, Action saveSettings,
-        IMachine machine, Func<bool> showThisPc, TimeProvider? time = null)
+        IMachine machine, Func<bool> showThisPc, Func<DockerChoice> docker, Func<DiskLimits> diskLimits, TimeProvider? time = null)
     {
         _config = config;
         _launcher = launcher;
@@ -49,6 +55,8 @@ public sealed class ServerMonitorService : IDisposable
         _saveSettings = saveSettings;
         _machine = machine;
         _showThisPc = showThisPc;
+        _docker = docker;
+        _diskLimits = diskLimits;
         _time = time ?? TimeProvider.System;
     }
 
@@ -143,6 +151,26 @@ public sealed class ServerMonitorService : IDisposable
     /// <summary>The user asked to try a server again.</summary>
     public void Retry(string alias) => RetryWhere(s => s.Alias == alias);
 
+    /// <summary>The user asked whether a server's images have updates.</summary>
+    public void CheckImages(string alias) => _connections.GetValueOrDefault(alias)?.CheckImages();
+
+    /// <summary>The user asked to start, stop, restart or recreate containers, and confirmed it where that is needed.</summary>
+    public void Act(string alias, DockerAction action) => _connections.GetValueOrDefault(alias)?.Act(action);
+
+    /// <summary>The user picked containers to update.</summary>
+    /// <param name="actions">One per stack; they are carried out one after another.</param>
+    public void UpdateContainers(string alias, IReadOnlyList<DockerAction> actions) => _connections.GetValueOrDefault(alias)?.Update(actions);
+
+    /// <summary>The user has seen how an action on a stack ended, or takes back an update whose turn hasn't come.</summary>
+    public void CloseResult(string alias, string stack)
+    {
+        if (Find(alias)?.DockerOperations is { } operations && operations.TryGetValue(stack, out var operation) && !operation.IsRunning)
+        {
+            operations.Remove(stack);
+            Changed?.Invoke();
+        }
+    }
+
     private void RetryWhere(Func<Server, bool> condition)
     {
         foreach (var server in _servers.Where(condition).ToList())
@@ -230,9 +258,10 @@ public sealed class ServerMonitorService : IDisposable
     /// </summary>
     /// <param name="displayName">What the app calls it, or null for its name in the SSH config.</param>
     /// <param name="linkMegabits">Its network link speed, or null when the user didn't enter one.</param>
+    /// <param name="showDocker">Whether to show its containers.</param>
     /// <returns>False when the server had meanwhile been removed from the file.</returns>
     /// <inheritdoc cref="AddNew" path="/exception"/>
-    public bool Update(string alias, SshHostSettings settings, string? displayName, int? linkMegabits)
+    public bool Update(string alias, SshHostSettings settings, string? displayName, int? linkMegabits, bool showDocker)
     {
         if (Find(alias) is not { Host: { } host } || (host.Settings != settings && !_config.Update(alias, settings)))
         {
@@ -240,7 +269,7 @@ public sealed class ServerMonitorService : IDisposable
             return false;
         }
 
-        _added()[PlaceOf(alias)] = new AddedServer(settings.Alias, displayName, linkMegabits);
+        _added()[PlaceOf(alias)] = new AddedServer(settings.Alias, displayName, linkMegabits, showDocker);
         _saveSettings();
         Reload();
         return true;
@@ -304,6 +333,7 @@ public sealed class ServerMonitorService : IDisposable
             server.Host = host;
             server.DisplayName = added.DisplayName;
             server.LinkMegabits = added.LinkMegabits;
+            server.ShowsDocker = added.ShowDocker;
             servers.Add(server);
         }
 
@@ -313,16 +343,31 @@ public sealed class ServerMonitorService : IDisposable
         }
 
         _servers = servers;
-        foreach (var server in _servers.Where(s => !_connections.ContainsKey(s.Alias)))
+        foreach (var server in _servers)
         {
-            _connections[server.Alias] = new ServerConnection(server, _launcher, _time, _viewers.Count > 0,
-                () => Changed?.Invoke(), () => ReadingChanged?.Invoke(server));
+            server.DiskLimits = _diskLimits();
+            var docker = _docker();
+            docker = docker with { Show = docker.Show && server.ShowsDocker };
+            if (_connections.TryGetValue(server.Alias, out var connection))
+            {
+                connection.SetDocker(docker);
+            }
+            else
+            {
+                _connections[server.Alias] = new ServerConnection(server, _launcher, _time, _viewers.Count > 0, docker,
+                    () => Changed?.Invoke(), () => ReadingChanged?.Invoke(server));
+            }
         }
     }
 
     /// <summary>Show or hide this PC, as the settings say.</summary>
     private void ApplyThisPc()
     {
+        if (ThisPc is { } shown)
+        {
+            shown.DiskLimits = _diskLimits();
+        }
+
         if (_showThisPc() == (ThisPc != null))
         {
             return;
@@ -336,8 +381,8 @@ public sealed class ServerMonitorService : IDisposable
             return;
         }
 
-        var pc = new Server(null);
-        _thisPcReader = new ThisPcReader(pc, _machine, _time, _viewers.Count > 0, () => ReadingChanged?.Invoke(pc));
+        var pc = new Server(null) { DiskLimits = _diskLimits() };
+        _thisPcReader = new ThisPcReader(pc, _machine, _time, _viewers.Count > 0, () => ReadingChanged?.Invoke(pc), () => Changed?.Invoke());
         ThisPc = pc;
     }
 

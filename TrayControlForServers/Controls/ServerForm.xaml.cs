@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.Windows.Storage.Pickers;
 using WinUIAppKit.Localization;
+using TrayControlForServers.Classes;
 using TrayControlForServers.Models;
 using TrayControlForServers.Services.Config;
 
@@ -43,6 +44,10 @@ public sealed partial class ServerForm : UserControl
         // always shows, so it can be changed while the server is offline.
         LinkSpeedBox.Text = server?.LinkMegabits?.ToString(CultureInfo.InvariantCulture) ?? "";
         LinkSpeedBox.Visibility = server is { HasUnknownLinkSpeed: true } or { LinkMegabits: not null } ? Visibility.Visible : Visibility.Collapsed;
+
+        // Only once the server is in the list, and while Settings shows containers at all.
+        DockerBox.IsChecked = server?.ShowsDocker ?? true;
+        DockerBox.Visibility = server != null && SettingsManager.Current.ShowDocker ? Visibility.Visible : Visibility.Collapsed;
         AddressBox.Text = settings?.HostName ?? "";
         UserBox.Text = settings?.User ?? "";
         PortBox.Text = settings?.Port?.ToString() ?? "";
@@ -86,6 +91,9 @@ public sealed partial class ServerForm : UserControl
 
     /// <summary>The network link speed in Mbit/s, or null when the field is empty.</summary>
     public int? LinkMegabits => int.TryParse(LinkSpeedBox.Text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int megabits) ? megabits : null;
+
+    /// <summary>Whether to show the server's Docker containers.</summary>
+    public bool ShowDocker => DockerBox.IsChecked == true;
 
     /// <summary>The text key of what is wrong with the link speed, or null.</summary>
     public string? LinkSpeedProblem => TextOf(LinkSpeedBox) == null || LinkMegabits is >= 1 and <= MaxLinkMegabits ? null : "editor.link-speed-invalid";

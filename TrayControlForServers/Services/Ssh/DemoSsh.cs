@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Threading.Channels;
+using TrayControlForServers.Services.Docker;
 using TrayControlForServers.Services.Metrics;
+using TrayControlForServers.Services.Storage;
 
 namespace TrayControlForServers.Services.Ssh;
 
@@ -10,7 +12,20 @@ namespace TrayControlForServers.Services.Ssh;
 /// <param name="DiskBusy">How much of the time its disk works, in percent.</param>
 /// <param name="LinkMegabits">Its network card's speed; -1, as on Linux, for one that doesn't say.</param>
 /// <param name="ReadMb">Megabytes read from disk per second.</param>
-public sealed record DemoServer(string? Os, int Cores, double MemoryGb, double Cpu, double Memory, double DiskBusy, double ReadMb, double WriteMb, double ReceivedMb, double SentMb, int LinkMegabits = 1000);
+public sealed record DemoServer(string? Os, int Cores, double MemoryGb, double Cpu, double Memory, double DiskBusy, double ReadMb, double WriteMb, double ReceivedMb, double SentMb, int LinkMegabits = 1000)
+{
+    /// <summary>Its containers, or null for a server without Docker.</summary>
+    public IReadOnlyList<DemoContainer>? Containers { get; init; }
+
+    public IReadOnlyList<DemoPartition> Partitions { get; init; } = [];
+}
+
+/// <summary>A pretend partition.</summary>
+public sealed record DemoPartition(string Path, long UsedGb, long FreeGb);
+
+/// <summary>A pretend container.</summary>
+/// <param name="Stack">Its compose project.</param>
+public sealed record DemoContainer(string Stack, string Service, string Image, string State = "running", string Health = "", int Restarts = 0, bool HasUpdate = false);
 
 /// <summary>The fixture: servers by their name in the SSH config.</summary>
 public sealed record DemoFixture(Dictionary<string, DemoServer> Servers);
@@ -35,6 +50,12 @@ public sealed class DemoSshLauncher(DemoFixture fixture) : ISshLauncher
         private readonly Random _random;
         private readonly long _started = Environment.TickCount64;
 
+        /// <summary>What an action still has to say, a few lines with every reading.</summary>
+        private readonly Queue<string> _action = new();
+
+        /// <summary>The containers that were updated.</summary>
+        private readonly HashSet<string> _updated = [];
+
         private double _seconds, _busy, _diskBusy, _read, _written, _received, _sent;
 
         public DemoChannel(DemoServer? server, string alias)
@@ -57,15 +78,123 @@ public sealed class DemoSshLauncher(DemoFixture fixture) : ISshLauncher
 
         public Task SendLineAsync(string line, CancellationToken cancel)
         {
+            if (line.StartsWith(ProbeScript.JobRequest, StringComparison.Ordinal) && line.Contains(DockerActionScript.Done))
+            {
+                string job = line[line.LastIndexOf(ProbeScript.JobMark, StringComparison.Ordinal)..^1];
+                foreach (string progress in ActionProgress(line))
+                {
+                    _action.Enqueue($"{job} {progress}");
+                }
+
+                _action.Enqueue(job + ".");
+                Say(ProbeScript.EndOfAnswer);
+                return Task.CompletedTask;
+            }
+
+            if (line.StartsWith(ProbeScript.JobRequest, StringComparison.Ordinal))
+            {
+                // Its lines come before the empty answer, as a very quick job's could.
+                string mark = line[line.LastIndexOf(ProbeScript.JobMark, StringComparison.Ordinal)..^1];
+                Say([.. (line.Contains(StorageScript.Read) ? StorageAnswer() : DockerAnswer(line)).Select(l => $"{mark} {l}"), mark + ".", ProbeScript.EndOfAnswer]);
+                return Task.CompletedTask;
+            }
+
             string[] answer = line == ProbeScript.InfoRequest
                 ? ["@system", "Linux", "@os", $"PRETTY_NAME=\"{_server.Os}\"", "@cores", _server.Cores.ToString(CultureInfo.InvariantCulture), "@container", "@nics", $"eth0 up {_server.LinkMegabits}"]
                 : Sample();
-            foreach (string part in answer.Append(ProbeScript.EndOfAnswer))
+            for (int i = 0; i < 4 && _action.TryDequeue(out string? progress); i++)
             {
-                _lines.Writer.TryWrite(part);
+                Say(progress);
+                _updated.UnionWith((_server.Containers ?? []).Select(NameOf).Where(name => progress.Contains($"\"Container {name}\"") && progress.Contains("Started")));
             }
 
+            Say([.. answer, ProbeScript.EndOfAnswer]);
             return Task.CompletedTask;
+        }
+
+        private void Say(params string[] lines)
+        {
+            foreach (string line in lines)
+            {
+                _lines.Writer.TryWrite(line);
+            }
+        }
+
+        /// <summary>What compose would write while it pulls and recreates a stack; nothing for the quick actions.</summary>
+        private IEnumerable<string> ActionProgress(string job)
+        {
+            var about = job.Contains(" pull ") ? _server.Containers?.Where(c => job.Contains($"-p {c.Stack} ")).ToList() ?? [] : [];
+            int only = job.IndexOf(" --no-deps ", StringComparison.Ordinal);
+            if (only >= 0)
+            {
+                string[] services = job[(only + " --no-deps ".Length)..job.IndexOf(" 2>&1", only, StringComparison.Ordinal)].Split(' ');
+                about.RemoveAll(c => !services.Contains(c.Service));
+            }
+
+            static string Json(string id, string text, string status = "Working") => $$"""{"id":"{{id}}","status":"{{status}}","text":"{{text}}"}""";
+            var images = about.Select(c => "Image " + c.Image).Distinct().ToList();
+            foreach (string image in images)
+            {
+                yield return Json(image, "Pulling");
+            }
+
+            for (int part = 1; part <= 16; part++)
+            {
+                foreach (string image in images)
+                {
+                    // Eight parts of downloading, eight of extracting; the later images are larger.
+                    bool downloads = part <= 8;
+                    int size = (images.IndexOf(image) + 1) * 64_000_000, current = size / 8 * (downloads ? part : part - 8);
+                    yield return $$"""{"id":"a","parent_id":"{{image}}","status":"Working","text":"{{(downloads ? "Downloading" : "Extracting")}}","current":{{current}},"total":{{size}}}""";
+                }
+            }
+
+            foreach (string image in images)
+            {
+                yield return Json(image, "Pulled", "Done");
+            }
+
+            foreach (string text in new[] { "Recreate", "Starting" })
+            {
+                foreach (var container in about)
+                {
+                    yield return Json($"Container {container.Stack}-{container.Service}-1", text);
+                }
+            }
+
+            foreach (var container in about)
+            {
+                yield return Json($"Container {container.Stack}-{container.Service}-1", "Started", "Done");
+            }
+
+            yield return DockerActionScript.Done;
+        }
+
+        private static string NameOf(DemoContainer c) => $"{c.Stack}-{c.Service}-1";
+
+        private string[] StorageAnswer() =>
+            [.. _server.Partitions.Select(p => Invariant($"m|ext4|{p.Path}|{p.UsedGb * 1024 * 1024}|{p.FreeGb * 1024 * 1024}|{p.Path}"))];
+
+        /// <summary>What the scripts in <see cref="DockerScript"/> would answer. An image's name stands in for its digest.</summary>
+        private string[] DockerAnswer(string job)
+        {
+            if (_server.Containers is not { } containers)
+            {
+                return [DockerScript.NotInstalled];
+            }
+
+            if (containers.FirstOrDefault(c => job.Contains($"/distribution/{c.Image}/json")) is { } asked)
+            {
+                return ["sha256:" + (asked.HasUpdate ? "newer" : asked.Image)];
+            }
+
+            return
+            [
+                "now|1000000",
+                .. containers.Select(c => $"c|{c.Image}|/{c.Stack}-{c.Service}-1|{c.State}|0|{c.Restarts}|1970-01-01T00:00:00Z|{c.Health}|unless-stopped||{c.Stack}|{c.Service}|False|{c.Image}"),
+                .. containers.Select(c => $"r|{c.Stack}").Distinct(),
+                .. containers.SelectMany(c => new[] { $"i|{c.Image}|", $"g|{c.Image}@sha256:{(_updated.Contains(NameOf(c)) ? "newer" : c.Image)}" }),
+            ];
         }
 
         public async Task<string?> ReadLineAsync(CancellationToken cancel) =>

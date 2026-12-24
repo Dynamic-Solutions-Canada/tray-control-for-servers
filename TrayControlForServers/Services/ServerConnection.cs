@@ -1,6 +1,8 @@
 using TrayControlForServers.Models;
+using TrayControlForServers.Services.Docker;
 using TrayControlForServers.Services.Metrics;
 using TrayControlForServers.Services.Ssh;
+using TrayControlForServers.Services.Storage;
 
 namespace TrayControlForServers.Services;
 
@@ -17,6 +19,9 @@ internal sealed class ServerConnection : IDisposable
     private static readonly TimeSpan[] RetryDelays =
         [TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(1)];
 
+    /// <summary>How long a server may take to look at its storage; a sleeping disk needs a while to start.</summary>
+    private static readonly TimeSpan StorageLimit = TimeSpan.FromSeconds(90);
+
     private readonly Server _server;
     private readonly ISshLauncher _launcher;
     private readonly TimeProvider _time;
@@ -29,14 +34,21 @@ internal sealed class ServerConnection : IDisposable
     private TaskCompletionSource _wake = NewSignal();
     private bool _retryNow;
 
+    private DockerChoice _dockerChoice;
+
+    /// <summary>Follows the containers while connected.</summary>
+    private DockerMonitor? _docker;
+
+    /// <param name="docker">What the user wants to see of the server's containers.</param>
     /// <param name="stateChanged">Runs after the server's state, failure or facts changed.</param>
     /// <param name="readingChanged">Runs after a new reading.</param>
-    public ServerConnection(Server server, ISshLauncher launcher, TimeProvider time, bool watched, Action stateChanged, Action readingChanged)
+    public ServerConnection(Server server, ISshLauncher launcher, TimeProvider time, bool watched, DockerChoice docker, Action stateChanged, Action readingChanged)
     {
         _server = server;
         _launcher = launcher;
         _time = time;
         _pace = new ReadingPace(time, watched);
+        _dockerChoice = docker;
         _stateChanged = stateChanged;
         _readingChanged = readingChanged;
 
@@ -49,6 +61,22 @@ internal sealed class ServerConnection : IDisposable
 
     /// <summary>A window opened or the last one closed, which decides how often readings are taken.</summary>
     public void SetWatched(bool watched) => _pace.SetWatched(watched);
+
+    /// <summary>The settings about Docker may have changed.</summary>
+    public void SetDocker(DockerChoice choice)
+    {
+        _dockerChoice = choice;
+        _docker?.SetChoice(choice);
+    }
+
+    /// <summary>Ask the registries for newer images now. Does nothing while not connected.</summary>
+    public void CheckImages() => _docker?.CheckNow();
+
+    /// <summary>Do something to the containers. Does nothing while not connected.</summary>
+    public void Act(DockerAction action) => _docker?.Act(action);
+
+    /// <summary>Update several stacks, one after another. Does nothing while not connected.</summary>
+    public void Update(IReadOnlyList<DockerAction> actions) => _docker?.Update(actions);
 
     /// <summary>Try again now instead of waiting. Does nothing while connected or already trying.</summary>
     public void Retry()
@@ -136,7 +164,7 @@ internal sealed class ServerConnection : IDisposable
 
                     online = true;
                     ShowOnline(info);
-                    await ReadUntilEndedAsync(channel, probe, info);
+                    await WatchAsync(channel, probe, info);
                 }
             }
             catch (TimeoutException)
@@ -156,6 +184,25 @@ internal sealed class ServerConnection : IDisposable
     }
 
     // ── Reading ─────────────────────────────────────────────────────────
+    /// <summary>Take readings, and follow the containers and storage beside them, until the connection ends.</summary>
+    private async Task WatchAsync(ISshChannel channel, ProbeClient probe, ServerInfo info)
+    {
+        using var ended = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
+        _docker = new DockerMonitor(_server, probe, _time, _dockerChoice, _stateChanged, ended.Token);
+        _ = StorageMonitor.WatchAsync(_server, async () =>
+            await probe.RunJobAsync(StorageScript.Read, StorageLimit, ended.Token) is { } lines ? StorageScript.Parse(lines) : null,
+            _time, _stateChanged, ended.Token);
+        try
+        {
+            await ReadUntilEndedAsync(channel, probe, info);
+        }
+        finally
+        {
+            _docker = null;
+            await ended.CancelAsync();
+        }
+    }
+
     /// <summary>Take readings, at the pace's intervals, until the connection ends.</summary>
     private async Task ReadUntilEndedAsync(ISshChannel channel, ProbeClient probe, ServerInfo info)
     {
@@ -174,6 +221,7 @@ internal sealed class ServerConnection : IDisposable
             {
                 _server.Reading = reading;
                 _server.History.Add(reading);
+                _docker?.ReadProgress();
                 _readingChanged();
             }
 

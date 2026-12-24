@@ -8,6 +8,7 @@ using WinUIAppKit.Windowing;
 using TrayControlForServers.Classes;
 using TrayControlForServers.Controls;
 using TrayControlForServers.Pages;
+using TrayControlForServers.Services.Docker;
 
 namespace TrayControlForServers;
 
@@ -238,6 +239,40 @@ public sealed partial class DetailsWindow : Window
         if (_instance is { } window && await ServerEditor.DeleteAsync(window, MainWindow.Service, name))
         {
             window.SelectAndFocus(OverviewTag);
+        }
+    }
+
+    /// <summary>
+    /// Do something to a server's containers, after asking on this window where that is needed. The popup opens
+    /// the server's page here first, so the question may have to wait for the window to load.
+    /// </summary>
+    public static async void Act(string name, DockerAction action)
+    {
+        if (_instance is not { Content: FrameworkElement root } window)
+        {
+            return;
+        }
+
+        if (!root.IsLoaded)
+        {
+            var loaded = new TaskCompletionSource();
+            root.Loaded += (_, _) => loaded.TrySetResult();
+            await loaded.Task;
+        }
+
+        if (await DockerActions.ConfirmAsync(window, action))
+        {
+            MainWindow.Service.Act(name, action);
+        }
+    }
+
+    /// <summary>Let the user pick which of a server's containers to update, then do it.</summary>
+    public static async void UpdateContainers(string name)
+    {
+        if (_instance is { } window && MainWindow.Service.Find(name) is { } server
+            && await UpdateDialog.AskAsync(window, server) is { Count: > 0 } actions)
+        {
+            MainWindow.Service.UpdateContainers(name, actions);
         }
     }
 

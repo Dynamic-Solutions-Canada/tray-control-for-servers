@@ -92,12 +92,34 @@ public sealed class SshLauncher : ISshLauncher
             return false;
         }
 
-        // Only a plain name goes through cmd, where characters such as "&" would mean something.
-        bool plain = alias.All(c => char.IsAsciiLetterOrDigit(c) || "._-@:+".Contains(c));
-        return plain
+        return IsPlain(alias)
             ? Launch("cmd.exe", $"/d /s /c \"title {alias} & \"{ssh}\" -- {alias} & if errorlevel {SshExit.ConnectionFailed} pause\"")
             : Launch(ssh, "-- " + Quote(alias));
     }
+
+    /// <summary>
+    /// Follow a container's log in a terminal, from its last lines on. The window waits for a key at the end,
+    /// because the log of a container that stopped ends at once. Returns false if it couldn't be started.
+    /// </summary>
+    public static bool OpenContainerLogs(string alias, string container)
+    {
+        // Docker allows only these in a name; checked because it becomes part of a command here and there.
+        if (FindSsh() is not { } ssh || !container.All(c => char.IsAsciiLetterOrDigit(c) || "_.-".Contains(c)))
+        {
+            return false;
+        }
+
+        string logs = $"sh -c 'PATH=$PATH:/usr/local/bin:/snap/bin; docker logs --tail {LogLines} -f {container}";
+        return IsPlain(alias)
+            ? Launch("cmd.exe", $"/d /s /c \"title {alias} - {container} & \"{ssh}\" -t -- {alias} \"{logs}'\" & pause\"")
+            : Launch(ssh, $"-t -- {Quote(alias)} \"{logs}; read -r end'\"");
+    }
+
+    /// <summary>How much of a log to show from before now.</summary>
+    private const int LogLines = 200;
+
+    /// <summary>True for a name that can go through cmd, where characters such as "&amp;" would mean something.</summary>
+    private static bool IsPlain(string alias) => alias.All(c => char.IsAsciiLetterOrDigit(c) || "._-@:+".Contains(c));
 
     /// <summary>Open a file in Notepad: SSH config files have no extension, so no app is registered for them.</summary>
     public static bool OpenInEditor(string path) => Launch("notepad.exe", Quote(path));

@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
 using WinUIAppKit.Localization;
+using TrayControlForServers.Classes;
 using TrayControlForServers.Controls;
 using TrayControlForServers.Models;
 using TrayControlForServers.Services;
@@ -17,9 +18,22 @@ public sealed partial class ServerPage : LivePage
 {
     private static ServerMonitorService Service => MainWindow.Service;
 
+    private readonly DockerStacks _stacks;
+    private readonly StorageList _storage;
+
     public ServerPage()
     {
         InitializeComponent();
+        _stacks = new DockerStacks(StacksPanel, () => StackFilters.Filter, () => SettingsManager.Current.StackSort,
+            action => DetailsWindow.Act(ServerName, action), stack => Service.CloseResult(ServerName, stack));
+        StackFilters.FilterChanged += Refresh;
+        StackFilters.ExpandAll += open =>
+        {
+            _stacks.SetAllOpen(open);
+            Refresh();
+        };
+        _stacks.OpenChanged += () => StackFilters.ShowState(_stacks.AreAllOpen);
+        _storage = new StorageList(StoragePanel);
         ActualThemeChanged += (_, _) => Refresh();   // parts built in code don't follow the theme by themselves
     }
 
@@ -38,6 +52,7 @@ public sealed partial class ServerPage : LivePage
         Service.Changed += Refresh;
         Service.ReadingChanged += OnReadingChanged;
         UiText.Changed += Refresh;
+        UiText.Changed += StackFilters.Relabel;
         Refresh();
     }
 
@@ -46,6 +61,7 @@ public sealed partial class ServerPage : LivePage
         Service.Changed -= Refresh;
         Service.ReadingChanged -= OnReadingChanged;
         UiText.Changed -= Refresh;
+        UiText.Changed -= StackFilters.Relabel;
     }
 
     private void OnReadingChanged(Server server)
@@ -53,6 +69,7 @@ public sealed partial class ServerPage : LivePage
         if (server.Alias == ServerName)
         {
             ShowUsage(server);
+            _stacks.ShowProgress();
         }
     }
 
@@ -78,9 +95,31 @@ public sealed partial class ServerPage : LivePage
         NetworkCard.SetText(UiText.Get("usage.network"), UiText.Get("usage.network-tip"));
         UsageSection.Visibility = Shown(server.State == ServerState.Online);
         ShowUsage(server);
+        StorageSection.Visibility = Shown(server.Partitions.Count > 0);
+        _storage.Refresh(server);
+        ShowDocker(server);
         ShowConnection(server.Host);
         RemoveButton.Content = UiText.Get(server.IsThisPc ? "this-pc.hide" : "server.remove");
         RemoveNote.Text = UiText.Get(server.IsThisPc ? "this-pc.hide-note" : "server.remove-note");
+    }
+
+    private void ShowDocker(Server server)
+    {
+        DockerSection.Visibility = Shown(server.Docker != null);
+        StackFilters.Visibility = Shown(server.Docker?.Containers.Count > 1 || (server.Docker != null && StackFilters.Filter.IsActive));
+        UpdateButton.Visibility = Shown(server.Docker?.Updates > 0);
+        StackTools.Visibility = Shown(StackFilters.Visibility == Visibility.Visible || UpdateButton.Visibility == Visibility.Visible);   // or it leaves a gap
+        _stacks.Refresh(server);
+        StackFilters.ShowState(_stacks.AreAllOpen);
+
+        bool isOn = SettingsManager.Current.CheckImageUpdates;
+        var updates = server.ImageUpdates;
+        UpdatesRow.Visibility = Shown(server.Docker?.Containers.Count > 0);
+        CheckImagesButton.Visibility = Shown(isOn && !updates.IsChecking);
+        UpdatesNote.Text = !isOn ? UiText.Get("docker.checks-off")
+            : updates.IsChecking ? UiText.Get("docker.checking")
+            : updates.CheckedAt is { } at ? UiText.Format("docker.checked", ("time", at.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)))
+            : "";
     }
 
     private void ShowUsage(Server server)
@@ -100,7 +139,7 @@ public sealed partial class ServerPage : LivePage
         CpuCard.Show(ServerVisuals.Percent(now.CpuPercent), UiText.Plural("usage.processors", (long)Math.Ceiling(now.Processors)),
             Values(history, r => r.CpuPercent), 100);
         MemoryCard.Show(ServerVisuals.Percent(now.MemoryPercent),
-            UiText.Format("usage.of", ("used", ServerVisuals.Memory(now.MemoryUsedBytes)), ("total", ServerVisuals.Memory(now.MemoryTotalBytes))),
+            UiText.Format("usage.of", ("used", ServerVisuals.Size(now.MemoryUsedBytes)), ("total", ServerVisuals.Size(now.MemoryTotalBytes))),
             Values(history, r => r.MemoryPercent), 100);
         ShowRates(DiskCard, "usage.read", "usage.write", now.DiskReadPerSecond, now.DiskWritePerSecond,
             Values(history, r => r.DiskReadPerSecond), Values(history, r => r.DiskWritePerSecond));
@@ -172,6 +211,10 @@ public sealed partial class ServerPage : LivePage
 
     // ── Acting ──────────────────────────────────────────────────────────
     private void Retry_Click(object sender, RoutedEventArgs e) => Service.Retry(ServerName);
+
+    private void CheckImages_Click(object sender, RoutedEventArgs e) => Service.CheckImages(ServerName);
+
+    private void Update_Click(object sender, RoutedEventArgs e) => DetailsWindow.UpdateContainers(ServerName);
 
     private void Terminal_Click(object sender, RoutedEventArgs e)
     {

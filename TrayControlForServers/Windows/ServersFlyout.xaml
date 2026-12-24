@@ -18,10 +18,14 @@
             <controls:LayoutPicker x:Name="Layouts" HorizontalAlignment="Right" />
         </Grid>
 
-        <!-- One row per server, or a message (built in code). Scrolls only when the flyout fills
+        <!-- One row per server, or a message, then the containers that need the user (built in code). Scrolls only when the flyout fills
              the screen: the code behind limits WindowRoot to the height there is. -->
         <ScrollViewer Grid.Row="1">
-            <StackPanel x:Name="RowsPanel" Padding="8,0,8,8" Spacing="2" />
+            <StackPanel>
+                <StackPanel x:Name="RowsPanel" Padding="8,0,8,8" Spacing="2" />
+                <StackPanel x:Name="AttentionPanel" Padding="8,0,8,8" Spacing="2" Visibility="Collapsed"
+                            BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0" />
+            </StackPanel>
         </ScrollViewer>
 
         <!-- Footer -->

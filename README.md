@@ -26,6 +26,8 @@ If you look after a few Linux servers, checking on them usually means opening a 
 - **See what is filling up:** each figure has an upright bar that turns from green through amber to red. Show the servers as a table, tiles or filling boxes, in the order you like.
 - **A terminal in one click:** each server has a Terminal button that opens an SSH session.
 - **Status in the tray:** a green dot means every server is online, and amber means one needs your attention. When a server can't be read, the app says why.
+- **Storage that fills up:** a warning when a partition is nearly full, by the limits you set, and every partition on the server's page.
+- **Docker containers:** see which containers are failing or keep restarting, grouped by compose stack, with their logs one click away. Search, filter and sort the stacks on a busy server, and update several containers in one go. Start, stop or restart a container or a whole stack, or pull newer images and recreate it, and follow every step. Turn on update checks to see which images have a newer build.
 - **Nothing to install on servers:** no agent, no open port, no account.
 - **Your SSH config, made easy:** servers come from your SSH config file. Add, edit or remove one in a simple form; comments and other options stay as they are, and the previous version is kept as a backup.
 - **A page for each server:** graphs of the last minute, with the server's system and connection details.
@@ -47,6 +49,8 @@ Nothing connects until you add a server. The app then keeps one SSH connection o
 The app never accepts a server's identity by itself. The first time, open the server with the Terminal button and confirm its identity there; if a known server's identity changes, the app stops and tells you.
 
 A container is measured by its own use and limits, not its host's.
+
+Where the account may use Docker, the app also lists the containers every 30 seconds. By itself it only looks: it starts, stops or recreates containers only when you choose that in a menu, and asks first where it matters. If you turn on update checks, each server asks the registries its images come from, once a day, whether the same tag has a newer build.
 
 Tray Control for Servers collects no telemetry or crash reports.
 

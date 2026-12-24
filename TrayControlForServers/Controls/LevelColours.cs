@@ -12,10 +12,11 @@ namespace TrayControlForServers.Controls;
 public static class LevelColours
 {
     /// <summary>
-    /// Where the blend has its pure colours, in percent: green up to the first, amber at the second, red
-    /// from the third. Ordinary use stays green, so a list of healthy servers looks calm.
+    /// Where the blend has its pure colours, in percent: green up to the first, amber at the second, red from the
+    /// third. Colour starts only where little is left to spare; anything below is ordinary use. A disk is well past
+    /// amber at the usual warning (90%), and red where it turns the tray icon amber (95%).
     /// </summary>
-    private const double Green = 40, Amber = 75, Red = 95;
+    private const double Green = 75, Amber = 85, Red = 95;
 
     // Darker on light backgrounds, so each colour keeps enough contrast with the card.
     private static readonly Color[] DarkTheme = [Rgb(0x4C, 0xC2, 0x6A), Rgb(0xF7, 0xB0, 0x2C), Rgb(0xF2, 0x4E, 0x4E)];

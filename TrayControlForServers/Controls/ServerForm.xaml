@@ -43,6 +43,7 @@
                           AutomationProperties.AutomationId="ServerJumpBox" />
                 <TextBox x:Name="LinkSpeedBox" l10n:Localize.Header="editor.link-speed" l10n:Localize.Placeholder="editor.link-speed-hint"
                          AutomationProperties.AutomationId="ServerLinkSpeedBox" InputScope="Number" />
+                <CheckBox x:Name="DockerBox" l10n:Localize.Content="settings.docker" AutomationProperties.AutomationId="ServerDockerBox" />
                 <TextBlock x:Name="KeptNote" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             </StackPanel>

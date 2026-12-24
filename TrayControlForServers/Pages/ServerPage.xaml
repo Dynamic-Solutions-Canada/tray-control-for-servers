@@ -66,6 +66,33 @@
                 </Grid>
             </StackPanel>
 
+            <StackPanel x:Name="StorageSection" Spacing="8" Visibility="Collapsed">
+                <TextBlock l10n:Localize.Text="disk.title" Style="{StaticResource SectionHeaderStyle}" />
+                <Border Style="{StaticResource CardBorderStyle}">
+                    <StackPanel x:Name="StoragePanel" Spacing="12" />
+                </Border>
+            </StackPanel>
+
+            <StackPanel x:Name="DockerSection" Spacing="8" Visibility="Collapsed">
+                <TextBlock l10n:Localize.Text="docker.title" Style="{StaticResource SectionHeaderStyle}" />
+                <Grid x:Name="StackTools" ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <controls:StackFilterBar x:Name="StackFilters" />
+                    <Button x:Name="UpdateButton" Grid.Column="1" Click="Update_Click" l10n:Localize.Content="update.button"
+                            AutomationProperties.AutomationId="UpdateContainersButton" />
+                </Grid>
+                <StackPanel x:Name="StacksPanel" Spacing="4" />
+                <StackPanel x:Name="UpdatesRow" Orientation="Horizontal" Spacing="12">
+                    <Button x:Name="CheckImagesButton" Click="CheckImages_Click" l10n:Localize.Content="docker.check"
+                            AutomationProperties.AutomationId="CheckImagesButton" />
+                    <TextBlock x:Name="UpdatesNote" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+            </StackPanel>
+
             <TextBlock x:Name="ConnectionHeader" l10n:Localize.Text="server.connection" Style="{StaticResource SectionHeaderStyle}" />
             <Border x:Name="ConnectionCard" Style="{StaticResource CardBorderStyle}">
                 <StackPanel Spacing="14">

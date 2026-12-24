@@ -12,7 +12,9 @@ using TrayControlForServers.Controls;
 using TrayControlForServers.Models;
 using TrayControlForServers.Services;
 using TrayControlForServers.Services.Config;
+using TrayControlForServers.Services.Docker;
 using TrayControlForServers.Services.Ssh;
+using TrayControlForServers.Services.Storage;
 using TrayControlForServers.Services.ThisPc;
 using TrayControlForServers.ViewModels;
 using TrayControlForServers.Windows;
@@ -91,7 +93,9 @@ public sealed partial class MainWindow : Window
         string sshFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".ssh");
         Service = new ServerMonitorService(
             new SshConfigStore(sshFolder), Launcher(), () => SettingsManager.Current.Servers, SettingsManager.Save,
-            new WindowsMachine(), () => SettingsManager.Current.ShowThisPc);
+            new WindowsMachine(), () => SettingsManager.Current.ShowThisPc,
+            () => new DockerChoice(SettingsManager.Current.ShowDocker, SettingsManager.Current.CheckImageUpdates),
+            () => new DiskLimits(SettingsManager.Current.WarnFromPercentFull, SettingsManager.Current.WarnBelowFreeGigabytes));
 
         // In the tray the app only waits, so everything else goes first; while the user looks at it, it is an
         // ordinary app. Terminals start from an open window, so they never inherit the low priority.
@@ -153,11 +157,11 @@ public sealed partial class MainWindow : Window
         _tray.Update(png, tooltip);
     }
 
-    /// <summary>Amber when a server needs attention, green when all are online, plain otherwise.</summary>
+    /// <summary>Amber when a server or one of its containers needs attention or a partition is all but full, green when all are online, plain otherwise.</summary>
     private static TrayStatus TrayStatusNow()
     {
         var servers = Service.Servers;
-        if (servers.Any(s => s.NeedsAttention))
+        if (servers.Any(s => s.NeedsAttention || s.HasFailingContainers || s.UrgentlyFull.Any()))
         {
             return TrayStatus.Attention;
         }

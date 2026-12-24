@@ -20,6 +20,34 @@
                 </StackPanel>
             </Border>
 
+            <TextBlock l10n:Localize.Text="disk.title" Style="{StaticResource SectionHeaderStyle}" />
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="12">
+                    <NumberBox x:Name="PercentFullBox" l10n:Localize.Header="settings.disk-percent" ValueChanged="DiskLimit_Changed"
+                               Minimum="50" Maximum="99" SmallChange="1" LargeChange="5" SpinButtonPlacementMode="Inline"
+                               Width="320" HorizontalAlignment="Left" AutomationProperties.AutomationId="PercentFullBox" />
+                    <NumberBox x:Name="FreeGigabytesBox" l10n:Localize.Header="settings.disk-free" ValueChanged="DiskLimit_Changed"
+                               Minimum="1" Maximum="100000" SmallChange="5" LargeChange="50" SpinButtonPlacementMode="Inline"
+                               Width="320" HorizontalAlignment="Left" AutomationProperties.AutomationId="FreeGigabytesBox" />
+                    <TextBlock l10n:Localize.Text="settings.disk-note" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+            </Border>
+
+            <TextBlock l10n:Localize.Text="docker.title" Style="{StaticResource SectionHeaderStyle}" />
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="12">
+                    <ToggleSwitch x:Name="DockerSwitch" l10n:Localize.Header="settings.docker" Toggled="Docker_Toggled"
+                                  l10n:Localize.OnContent="kit.settings.on" l10n:Localize.OffContent="kit.settings.off" />
+                    <StackPanel Spacing="4">
+                        <ToggleSwitch x:Name="ImageUpdatesSwitch" l10n:Localize.Header="settings.image-updates" Toggled="ImageUpdates_Toggled"
+                                      l10n:Localize.OnContent="kit.settings.on" l10n:Localize.OffContent="kit.settings.off" />
+                        <TextBlock l10n:Localize.Text="settings.image-updates-note" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
             <TextBlock l10n:Localize.Text="settings.appearance" Style="{StaticResource SectionHeaderStyle}" />
             <Border Style="{StaticResource CardBorderStyle}">
                 <StackPanel Spacing="12">

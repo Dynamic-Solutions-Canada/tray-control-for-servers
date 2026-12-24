@@ -17,9 +17,6 @@ public static class ServerEditor
 {
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
 
-    /// <summary>One dialog at a time: WinUI allows no second one in a window.</summary>
-    private static bool _open;
-
     /// <summary>
     /// Add a server to the list: one from the SSH config, or a new one, which is written there too. With
     /// nothing in the config left to pick, the dialog starts at the form.
@@ -27,7 +24,7 @@ public static class ServerEditor
     /// <returns>The added server's name in the SSH config, or null when the user cancelled.</returns>
     public static async Task<string?> AddAsync(Window window, ServerMonitorService service)
     {
-        if (CreateDialog(window, UiText.Get("editor.add-title")) is not { } dialog)
+        if (FormDialog.Create(window, UiText.Get("editor.add-title")) is not { } dialog)
         {
             return null;
         }
@@ -94,7 +91,7 @@ public static class ServerEditor
             ShowForm();
         }
 
-        await ShowAsync(window, dialog);
+        await FormDialog.ShowAsync(window, dialog);
         return added;
     }
 
@@ -103,7 +100,7 @@ public static class ServerEditor
     /// <returns>Its name in the SSH config after saving, or null when the user cancelled.</returns>
     public static async Task<string?> EditAsync(Window window, ServerMonitorService service, Server server, bool startAtLinkSpeed)
     {
-        if (CreateDialog(window, UiText.Format("editor.edit-title", ("name", server.Name))) is not { } dialog)
+        if (FormDialog.Create(window, UiText.Format("editor.edit-title", ("name", server.Name))) is not { } dialog)
         {
             return null;
         }
@@ -126,11 +123,11 @@ public static class ServerEditor
         {
             // An entry the user left alone isn't checked: ssh may accept what this form wouldn't.
             var settings = form.Settings;
-            args.Cancel = !TrySave(form, settings == before ? null : settings, others, () => service.Update(alias, settings, form.DisplayName, form.LinkMegabits));
+            args.Cancel = !TrySave(form, settings == before ? null : settings, others, () => service.Update(alias, settings, form.DisplayName, form.LinkMegabits, form.ShowDocker));
             saved = args.Cancel ? null : settings.Alias;
         };
 
-        await ShowAsync(window, dialog);
+        await FormDialog.ShowAsync(window, dialog);
         return saved;
     }
 
@@ -153,41 +150,6 @@ public static class ServerEditor
         {
             Logger.Warn(e, "Couldn't write the SSH config");
             return false;
-        }
-    }
-
-    // ── Dialogs ─────────────────────────────────────────────────────────
-    /// <returns>An empty dialog with Cancel, or null when the window can't show one now.</returns>
-    private static ContentDialog? CreateDialog(Window window, string title)
-    {
-        if (_open || window.Content is not FrameworkElement { XamlRoot: { } xamlRoot } root)
-        {
-            return null;
-        }
-
-        return new ContentDialog
-        {
-            XamlRoot = xamlRoot,
-            RequestedTheme = root.ActualTheme,
-            Title = title,
-            CloseButtonText = UiText.Get("kit.dialog.cancel"),
-        };
-    }
-
-    /// <summary>Show a dialog until it is answered or its window closes.</summary>
-    private static async Task ShowAsync(Window window, ContentDialog dialog)
-    {
-        void OnWindowClosed(object sender, WindowEventArgs args) => dialog.Hide();
-        window.Closed += OnWindowClosed;
-        _open = true;
-        try
-        {
-            await dialog.ShowAsync();
-        }
-        finally
-        {
-            _open = false;
-            window.Closed -= OnWindowClosed;
         }
     }
 

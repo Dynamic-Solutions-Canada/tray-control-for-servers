@@ -24,6 +24,18 @@ public static class ProbeScript
     public const string EndOfAnswer = ".";
 
     /// <summary>
+    /// Starts a job: a shell script, on the rest of the line, that runs beside the readings so a slow one doesn't
+    /// hold them up. This is answered at once and empty; the job's own lines come between later answers.
+    /// </summary>
+    public const string JobRequest = "j";
+
+    /// <summary>
+    /// What every line of a job starts with, then its number and a space, or a full stop after its last one. Lines
+    /// this short arrive whole, even in the middle of an answer.
+    /// </summary>
+    public const string JobMark = Hello + ":";
+
+    /// <summary>
     /// Finds out whether this is a container ($g is set). Inside one, /proc/stat and /proc/diskstats
     /// describe the machine it runs on, so the control group's own counters are sent as well.
     /// </summary>
@@ -52,9 +64,28 @@ public static class ProbeScript
         + "echo @cgroup-io; cat $c/io.stat; echo @cgroup-memory; cat $c/memory.current $c/memory.max; "
         + "grep ^inactive_file $c/memory.stat; fi 2>/dev/null ";
 
+    /// <summary>
+    /// For a job: succeeds where the server can set a time limit. Older BusyBox versions have a timeout that takes the
+    /// seconds differently and would fail every command.
+    /// </summary>
+    public const string CanLimit = "timeout 1 true 2>/dev/null";
+
+    /// <summary>The line that starts a job.</summary>
+    /// <param name="number">Tells its lines from another job's.</param>
+    /// <param name="script">
+    /// Shell commands on one line. They get no input, and what they write as errors is dropped. When the connection
+    /// ends they still run to their end: the loop goes on reading, so that a stack isn't left half recreated. A
+    /// line is cut where it would be too long to arrive whole.
+    /// </param>
+    public static string Job(int number, string script) =>
+        $"{JobRequest}unset IFS; set +f; {{ {script}; }} | (trap '' PIPE; while IFS= read -r l; do printf '%.4000s\\n' \"{JobMark}{number} $l\"; done); echo {JobMark}{number}.";
+
     /// <summary>The complete remote command.</summary>
     public const string Command =
         "exec sh -c 'LC_ALL=C; export LC_ALL; " + DetectContainer
         + "echo " + Hello + "; while read -r q; do case $q in " + InfoRequest + ") " + Info + ";; "
-        + SampleRequest + ") " + Sample + ";; esac; echo " + EndOfAnswer + "; done'";
+        + SampleRequest + ") " + Sample + ";; "
+
+        // Without separators or patterns, the line reaches eval exactly as it was sent.
+        + JobRequest + "*) (set -f; IFS=; eval ${q#" + JobRequest + "}) </dev/null 2>/dev/null & ;; esac; echo " + EndOfAnswer + "; done'";
 }

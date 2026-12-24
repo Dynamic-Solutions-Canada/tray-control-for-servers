@@ -1,4 +1,5 @@
 using TrayControlForServers.Services.Metrics;
+using TrayControlForServers.Services.Storage;
 
 namespace TrayControlForServers.Services.ThisPc;
 
@@ -10,4 +11,7 @@ public interface IMachine
 
     /// <summary>Its counters now.</summary>
     ServerSample Sample();
+
+    /// <summary>Its built-in drives and how full they are, fullest first.</summary>
+    IReadOnlyList<Partition> Partitions();
 }

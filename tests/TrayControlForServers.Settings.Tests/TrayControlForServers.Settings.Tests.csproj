@@ -12,6 +12,8 @@
     <Compile Include="../../external/winui-app-kit/WinUIAppKit/Settings/AtomicFile.cs" Link="Linked/AtomicFile.cs" />
     <Compile Include="../../TrayControlForServers/Classes/SettingsMigrations.cs" Link="Linked/SettingsMigrations.cs" />
     <Compile Include="../../TrayControlForServers/Models/AddedServer.cs" Link="Linked/AddedServer.cs" />
+    <Compile Include="../../TrayControlForServers/Services/Docker/StackSort.cs" Link="Linked/StackSort.cs" />
+    <Compile Include="../../TrayControlForServers/Services/Storage/Partition.cs" Link="Linked/Partition.cs" />
     <Compile Include="../../TrayControlForServers/ViewModels/UserSettings.cs" Link="Linked/UserSettings.cs" />
   </ItemGroup>
   <!-- Versions come from Directory.Packages.props (the kit's shared versions). -->

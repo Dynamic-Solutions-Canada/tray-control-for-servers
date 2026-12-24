@@ -1,5 +1,6 @@
 using TrayControlForServers.Models;
 using TrayControlForServers.Services.Metrics;
+using TrayControlForServers.Services.Storage;
 
 namespace TrayControlForServers.Services.ThisPc;
 
@@ -22,7 +23,8 @@ public sealed class ThisPcReader : IDisposable
     private readonly TaskCompletionSource _never = new();
 
     /// <param name="readingChanged">Runs after a new reading.</param>
-    public ThisPcReader(Server pc, IMachine machine, TimeProvider time, bool watched, Action readingChanged)
+    /// <param name="storageChanged">Runs after what is known about its storage changed.</param>
+    public ThisPcReader(Server pc, IMachine machine, TimeProvider time, bool watched, Action readingChanged, Action storageChanged)
     {
         _pc = pc;
         _machine = machine;
@@ -33,6 +35,7 @@ public sealed class ThisPcReader : IDisposable
         pc.Info = machine.Info();
         pc.State = ServerState.Online;
         _ = ReadAsync();
+        _ = StorageMonitor.WatchAsync(pc, async () => await Task.Run(machine.Partitions, _stop.Token), time, storageChanged, _stop.Token);
     }
 
     /// <summary>A window opened or the last one closed, which decides how often readings are taken.</summary>

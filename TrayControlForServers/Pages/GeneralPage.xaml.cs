@@ -35,6 +35,10 @@ public sealed partial class GeneralPage : Page
             SettingsManager.Save();
         };
         ThisPcSwitch.IsOn = SettingsManager.Current.ShowThisPc;
+        ShowDiskLimits();
+        DockerSwitch.IsOn = SettingsManager.Current.ShowDocker;
+        ImageUpdatesSwitch.IsOn = SettingsManager.Current.CheckImageUpdates;
+        ImageUpdatesSwitch.IsEnabled = DockerSwitch.IsOn;
 
         // The kit's Reset row asks on the details window (CONF-4). The window is read once the page is
         // shown, because the page can be built while the window is being created.
@@ -56,6 +60,58 @@ public sealed partial class GeneralPage : Page
         if (ThisPcSwitch.IsOn != SettingsManager.Current.ShowThisPc)
         {
             MainWindow.ChangeSettings(settings => settings.ShowThisPc = ThisPcSwitch.IsOn);
+        }
+    }
+
+    // ── Storage ─────────────────────────────────────────────────────────
+    /// <summary>True while the boxes are being filled in, which is not a change by the user.</summary>
+    private bool _showingDiskLimits;
+
+    private void ShowDiskLimits()
+    {
+        _showingDiskLimits = true;
+        PercentFullBox.Value = SettingsManager.Current.WarnFromPercentFull;
+        FreeGigabytesBox.Value = SettingsManager.Current.WarnBelowFreeGigabytes;
+        _showingDiskLimits = false;
+    }
+
+    private void DiskLimit_Changed(NumberBox sender, NumberBoxValueChangedEventArgs args)
+    {
+        if (_showingDiskLimits)
+        {
+            return;
+        }
+
+        // An emptied box has no number: put the saved one back.
+        if (double.IsNaN(PercentFullBox.Value) || double.IsNaN(FreeGigabytesBox.Value))
+        {
+            ShowDiskLimits();
+            return;
+        }
+
+        MainWindow.ChangeSettings(settings =>
+        {
+            settings.WarnFromPercentFull = (int)Math.Round(PercentFullBox.Value);
+            settings.WarnBelowFreeGigabytes = (int)Math.Round(FreeGigabytesBox.Value);
+        });
+        ShowDiskLimits();   // whole numbers only
+    }
+
+    // ── Docker ──────────────────────────────────────────────────────────
+    private void Docker_Toggled(object sender, RoutedEventArgs e)
+    {
+        ImageUpdatesSwitch.IsEnabled = DockerSwitch.IsOn;   // without containers there is nothing to check
+        if (DockerSwitch.IsOn != SettingsManager.Current.ShowDocker)
+        {
+            MainWindow.ChangeSettings(settings => settings.ShowDocker = DockerSwitch.IsOn);
+        }
+    }
+
+    private void ImageUpdates_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (ImageUpdatesSwitch.IsOn != SettingsManager.Current.CheckImageUpdates)
+        {
+            MainWindow.ChangeSettings(settings => settings.CheckImageUpdates = ImageUpdatesSwitch.IsOn);
         }
     }
 

@@ -21,6 +21,12 @@ public sealed class FakeSsh : ISshLauncher
 
     public bool IsMissing { get; set; }
 
+    /// <summary>What a job answers, by a part of its script; null for one that never ends.</summary>
+    public Func<string, string[]?> Job { get; set; } = _ => ["none"];
+
+    /// <summary>Takes a job without answering, once, like a server that hangs for a while.</summary>
+    public bool StallsOnJob { get; set; }
+
     ISshChannel ISshLauncher.Open(string alias, string remoteCommand)
     {
         if (IsMissing)
@@ -54,7 +60,12 @@ public sealed class FakeChannel(FakeSsh ssh) : ISshChannel
     private readonly TaskCompletionSource<SshExit> _ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private int _uptime = 100;
 
+    private readonly List<string> _late = [];
+
     public int Samples { get; private set; }
+
+    /// <summary>Every job asked for, in order.</summary>
+    public List<string> Jobs { get; } = [];
 
     public bool IsDisposed { get; private set; }
 
@@ -80,11 +91,32 @@ public sealed class FakeChannel(FakeSsh ssh) : ISshChannel
         {
             Say("@system", ssh.System, "@os", "PRETTY_NAME=Test", "@cores", "1", "@container", "", "@nics", ProbeScript.EndOfAnswer);
         }
+        else if (line.StartsWith(ProbeScript.JobRequest, StringComparison.Ordinal))
+        {
+            // Its lines come only in the middle of a later answer, as a real job's can.
+            string mark = line[line.LastIndexOf(ProbeScript.JobMark, StringComparison.Ordinal)..^1];
+            Jobs.Add(line);
+            if (ssh.StallsOnJob)
+            {
+                ssh.StallsOnJob = false;
+                return Task.CompletedTask;
+            }
+
+            if (ssh.Job(line) is { } answer)
+            {
+                _late.AddRange([.. answer.Select(l => $"{mark} {l}"), mark + "."]);
+            }
+
+            Say(ProbeScript.EndOfAnswer);
+        }
         else
         {
             Samples++;
             _uptime++;
-            Say("@uptime", $"{_uptime} 0", "@cpu", $"cpu {_uptime * 50} 0 0 0 0 0 0 0", "@memory", "MemTotal: 100", "MemAvailable: 50", "@io", ProbeScript.EndOfAnswer);
+            Say("@uptime", $"{_uptime} 0");
+            Say([.. _late]);
+            _late.Clear();
+            Say("@cpu", $"cpu {_uptime * 50} 0 0 0 0 0 0 0", "@memory", "MemTotal: 100", "MemAvailable: 50", "@io", ProbeScript.EndOfAnswer);
         }
 
         return Task.CompletedTask;

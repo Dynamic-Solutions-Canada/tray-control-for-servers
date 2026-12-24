@@ -10,6 +10,8 @@
     <Compile Include="../Shared/*.cs" LinkBase="Shared" />
     <Compile Include="../../TrayControlForServers/Services/Config/*.cs" LinkBase="Linked" />
     <Compile Include="../../TrayControlForServers/Services/Metrics/*.cs" LinkBase="Linked" />
+    <Compile Include="../../TrayControlForServers/Services/Docker/*.cs" LinkBase="Linked" />
+    <Compile Include="../../TrayControlForServers/Services/Storage/*.cs" LinkBase="Linked" />
     <Compile Include="../../external/winui-app-kit/WinUIAppKit/Localization/LocalizedMessage.cs" LinkBase="Linked" />
     <Compile Include="../../TrayControlForServers/Models/Server.cs;../../TrayControlForServers/Models/AddedServer.cs" LinkBase="Linked" />
     <Compile Include="../../TrayControlForServers/Services/Server*.cs;../../TrayControlForServers/Services/ReadingPace.cs" LinkBase="Linked" />

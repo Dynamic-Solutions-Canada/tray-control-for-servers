@@ -58,6 +58,25 @@ public static class ServerVisuals
             return UiText.Format("status.some-offline", ("offline", offline.Count), ("total", servers.Count));
         }
 
+        var failing = servers.Where(s => s.HasFailingContainers).ToList();
+        if (failing.Count > 0)
+        {
+            int count = failing.Sum(s => s.Docker!.Failing.Count());
+            return failing is [var one] ? UiText.Plural("status.failing-on", count, ("name", one.Name)) : UiText.Plural("status.failing", count);
+        }
+
+        // Only what also turns the tray icon amber, so the words explain the colour.
+        var full = servers.SelectMany(s => s.UrgentlyFull.Select(p => (Server: s, Partition: p))).ToList();
+        if (full is [var fullest])
+        {
+            return UiText.Format("status.disk-full", ("name", fullest.Server.Name), ("path", fullest.Partition.Path), ("percent", Percent(fullest.Partition.Percent)));
+        }
+
+        if (full.Count > 1)
+        {
+            return UiText.Plural("status.disks-full", full.Count);
+        }
+
         return servers.Any(s => s.State == ServerState.Connecting)
             ? UiText.Get("state.connecting")
             : UiText.Get("status.all-online");
@@ -153,13 +172,19 @@ public static class ServerVisuals
     public static string Percent(double percent) =>
         UiText.Format("unit.percent", ("percent", Math.Round(percent).ToString("0", CultureInfo.CurrentCulture)));
 
-    /// <summary>An amount of memory in gigabytes, or megabytes below one, in powers of 1024 like the servers' own tools.</summary>
-    public static string Memory(long bytes)
+    /// <summary>An amount of memory or storage in gigabytes, megabytes below one or terabytes from a thousand, in powers of 1024 like the servers' own tools.</summary>
+    public static string Size(long bytes)
     {
         double megabytes = bytes / (1024.0 * 1024);
-        return megabytes < 1024
-            ? UiText.Format("unit.mb", ("value", megabytes.ToString("0", CultureInfo.CurrentCulture)))
-            : UiText.Format("unit.gb", ("value", Short(megabytes / 1024)));
+        double gigabytes = megabytes / 1024;
+        if (gigabytes < 1)
+        {
+            return UiText.Format("unit.mb", ("value", megabytes.ToString("0", CultureInfo.CurrentCulture)));
+        }
+
+        return gigabytes < 999.5
+            ? UiText.Format("unit.gb", ("value", Short(gigabytes)))
+            : UiText.Format("unit.tb", ("value", Short(gigabytes / 1024)));
     }
 
     /// <summary>

@@ -1,6 +1,6 @@
 # Tray Control for Servers: Agent Instructions
 
-Tray Control for Servers is a resident WinUI 3 tray app for people who look after Linux servers: it shows each server's CPU, memory, disk and network use over plain SSH, opens a terminal on it, and edits the user's SSH config. It ships as an MSIX (`TrayControlForServersMSIX/`) built from Linux through the shared Windows build bridge. It began as a copy of Tray Control for WSL, which stays a separate product. The tray, flyout, settings-file, startup and theme plumbing come from the shared WinUI App Kit submodule at `external/winui-app-kit`, and the "Our other apps" page from the apps-promo submodule at `external/promo`.
+Tray Control for Servers is a resident WinUI 3 tray app for people who look after Linux servers: it shows each server's CPU, memory, disk and network use, how full its storage is and its Docker containers over plain SSH, opens a terminal on it, and edits the user's SSH config. It ships as an MSIX (`TrayControlForServersMSIX/`) built from Linux through the shared Windows build bridge. It began as a copy of Tray Control for WSL, which stays a separate product. The tray, flyout, settings-file, startup and theme plumbing come from the shared WinUI App Kit submodule at `external/winui-app-kit`, and the "Our other apps" page from the apps-promo submodule at `external/promo`.
 
 ## Standards
 
@@ -20,7 +20,7 @@ This repo follows the shared standards at https://github.com/Dynamic-Solutions-C
 | Dragging a list's items into another order | `Controls/ReorderDrag.cs` |
 | Pictures of a figure: line graph, bars, gauge, and their shared colours | `Controls/HistoryGraph.cs`, `HistoryBars.cs`, `CapacityBar.cs`, `LevelColours.cs` |
 | A figure with a large graph, on a server's page | `Controls/UsageCard.xaml(.cs)` |
-| Add, Edit and Delete dialogs: picking from the SSH config, and the fields | `Controls/ServerEditor.cs`, `Controls/ServerPicker.cs`, `Controls/ServerForm.xaml(.cs)` |
+| Add, Edit and Delete dialogs: picking from the SSH config, and the fields | `Controls/ServerEditor.cs`, `Controls/ServerPicker.cs`, `Controls/ServerForm.xaml(.cs)`; the dialog they and the update dialog use: `Controls/FormDialog.cs` |
 | Choosing the layout, on the popup and Overview | `Controls/LayoutPicker.xaml(.cs)` |
 | The server list, file watching | `Services/ServerMonitorService.cs` |
 | One server's connection: connect, read, retry or wait | `Services/ServerConnection.cs` |
@@ -30,6 +30,16 @@ This repo follows the shared standards at https://github.com/Dynamic-Solutions-C
 | Talking to `ssh.exe`: process and pipes, options and terminals, the request and answer lines, why it failed | `Services/Ssh/SshProcess.cs`, `SshLauncher.cs`, `ProbeClient.cs`, `ConnectionFailure.cs` |
 | Pretend servers for Store captures (dev-signed builds only) | `Services/Ssh/DemoSsh.cs` |
 | The script that runs on a server, and turning its answers into figures | `Services/Metrics/*` |
+| Docker: what is asked, which containers have a problem, which images have an update, and when | `Services/Docker/*` |
+| Docker: what the user can have done, the scripts that do it, and following their progress | `Services/Docker/DockerAction.cs`, `DockerActionScript.cs`, `DockerOperation.cs` |
+| Docker in the interface: wording, the stacks on a server's page | `Controls/DockerVisuals.cs`, `DockerStacks.cs` |
+| Search, filter and order of the stacks: the rules, the bar | `Services/Docker/StackFilter.cs`, `StackSort.cs`, `Controls/StackFilterBar.xaml(.cs)` |
+| Start, stop, restart and recreate: the menus and the question first, the progress | `Controls/DockerActions.cs`, `DockerOperationView.cs` |
+| Picking which containers to update | `Controls/UpdateDialog.cs` |
+| The three-dot button and its menu items | `Controls/RowMenu.cs` |
+| Storage: what is asked, how the answer is read, when a partition is nearly full, and when it is looked at | `Services/Storage/*` |
+| What needs the user, in the lists: the note under a name, and the popup's "Needs attention" list | `Controls/AttentionVisuals.cs`, `AttentionList.cs` |
+| Every partition, on a server's page | `Controls/StorageList.cs` |
 | Reading and editing the SSH config | `Services/Config/*` |
 | Settings (the kit's versioned store, with Reset) | `ViewModels/UserSettings.cs`, `Classes/SettingsManager.cs`, `Classes/SettingsMigrations.cs` |
 | Interface text (7 languages) | `Localization/Catalogs/*.json`, `Classes/AppLanguages.cs` |
@@ -54,6 +64,7 @@ This repo follows the shared standards at https://github.com/Dynamic-Solutions-C
 - **Server layout:** Line graphs (default), Bar graphs, Graph boxes or Tiles, one setting for the popup and Overview, chosen with the buttons at the top of either. All but Tiles show the last minute.
 - **Limits:** servers don't report a disk's highest speed, so its percentage is how much of the time the busiest disk was working. The network percentage is the fuller direction of the busiest card against its link speed; where a card in use has no known speed (most virtual machines, containers), the server's page asks for it and Edit keeps it (`AddedServer.LinkMegabits`), and until then only the rate shows. A speed the server reports always wins. This PC on Wi-Fi shows only the rate.
 - **Containers** are measured from their control group (their own use, against their own limits), because `/proc` there shows the whole host.
+- **Docker and storage:** by itself the app only looks; it starts, stops, pulls or recreates something only when the user picks that. Every rule, such as what counts as failing, as an update or as nearly full, is in [.agents/guides/docker-and-storage.md](.agents/guides/docker-and-storage.md): read it before changing either.
 - **The editor changes only what the user changed.** Comments, order, line endings and options it doesn't know stay byte for byte; a new server goes above the first wildcard section, because in SSH config the first value wins; a rename follows into other servers' `ProxyJump`. Entries that share a section or come from an included file are read-only. The version before each edit is kept as `config.before-tray-control`.
 - **Tray click or double-click** opens the flyout. Double-click deliberately does the same as a click.
 
@@ -61,6 +72,7 @@ This repo follows the shared standards at https://github.com/Dynamic-Solutions-C
 
 - **`ssh.exe` needs overlapped pipes.** Started with ordinary redirected pipes (`System.Diagnostics.Process`), Windows' OpenSSH signs in and then passes no output on. Never replace `SshProcess` with `Process`.
 - **The script in `ProbeScript` goes through three parsers** (Windows' command line, the user's login shell, `sh`), so it holds no quotes, backslashes or `!`, uses only what BusyBox has, and starts no process in its loop except `cat`. The readings harness checks the characters and runs it for real.
+- **Anything slow on a server is a job** (`ProbeClient.RunJobAsync`): a script sent as input, so it may hold quotes, which runs in the background and sends its lines between the readings' answers. Never put such work in the loop itself.
 - The service and `Server` objects are used on the UI thread only. `Changed` means a list or state change, and views rebuild on it; `ReadingChanged` comes every second, and views update their texts in place.
 - Never contact a real server from a test. `docs/development.md` has the container servers to test against.
 - The kit's [Gotchas](external/winui-app-kit/README.md#gotchas) apply here and are not repeated (among them the `TrayControlForServers.Windows` namespace shadowing). This app's identity values are the constants at the top of `MainWindow.xaml.cs` and never change.
@@ -80,7 +92,7 @@ Run from Linux with submodules initialised (`git submodule update --init`); setu
 | `npm run install:desktop` | The dev-identity package installs and launches (the usual way to test: stop the Store copy first, remove the dev copy and restart the Store copy afterwards) | Behaviour; check it in the running app |
 | `npm run install:desktop -- --store-identity` | A build installs over the Store copy (only when an update-over-Store test is asked for; the Store never updates it again, so return to the Store build afterwards) | Behaviour |
 | `npm run package:desktop` | An unsigned Store package builds, manifest strings resolved for every language | Signing; that it runs |
-| `npm test` | Every harness under `tests/` passes on Linux: the SSH config editor, the script and its figures, the connection rules, and the settings file | What needs Windows, `ssh.exe` or the installed app (see each README) |
+| `npm test` | Every harness under `tests/` passes on Linux: the SSH config editor, the script and its figures, the Docker and storage scripts and rules, the connection rules, and the settings file | What needs Windows, `ssh.exe` or the installed app (see each README) |
 | `npm run validate` | The Linux gate: format, notices, kit workflow tag, gitignore, icons, l10n, listing, screenshot and hero checks, then `npm test` | A Windows compile; also run `verify:desktop` |
 | `npm run format` | Rewrites C# outside `external/` to the kit's style | Behaviour |
 
@@ -96,6 +108,7 @@ Use the `release` skill. A `v*` tag creates a notes-only GitHub Release (`build-
 | --- | --- | --- |
 | [docs/development.md](docs/development.md) | Building, checking, versioning, or changing where the app writes data | Build setup, data locations |
 | [.agents/guides/ui-conventions.md](.agents/guides/ui-conventions.md) | Any window, page, flyout, row or card | `TrayControlForServers/**/*.xaml(.cs)`, `TrayControlForServers/Controls/**` |
+| [.agents/guides/docker-and-storage.md](.agents/guides/docker-and-storage.md) | Anything about containers, image updates, partitions, or the "Needs attention" list | `TrayControlForServers/Services/Docker/**`, `TrayControlForServers/Services/Storage/**` and their controls |
 | [.agents/guides/localization.md](.agents/guides/localization.md) | Any user-visible text, a language, or the language setting; what stays English; translation review status | `TrayControlForServers/Localization/**`, `Classes/AppLanguages.cs`, `release-notes/**` |
 | [WinUI App Kit README](external/winui-app-kit/README.md) | Using any kit API or shared XAML | `external/winui-app-kit/**` (read only) |
 | [Windows build tools README](https://github.com/Dynamic-Solutions-Canada/windows-build-tools) | A Windows build, install or packaging problem | `windows-build.json`, the kit's `scripts/windows-build` |
@@ -113,6 +126,8 @@ Use the `release` skill. A `v*` tag creates a notes-only GitHub Release (`build-
 | Where the app writes data, or a new kind of data | The data table in `docs/development.md` |
 | When the app connects, reads, retries or waits | Behaviour above, `tests/TrayControlForServers.Connection.Tests/`, the claims in `store-assets/microsoft/listings.md` |
 | The script, or how a figure is calculated | `tests/TrayControlForServers.Readings.Tests/`, the usage tooltips in the catalogs |
+| What is asked of Docker or done with it, or what counts as failing or an update | `.agents/guides/docker-and-storage.md`, `tests/TrayControlForServers.Docker.Tests/`, the claims in `store-assets/microsoft/listings.md` |
+| Which partitions are shown, or when one is nearly full | `.agents/guides/docker-and-storage.md`, `tests/TrayControlForServers.Storage.Tests/`, the claims in `store-assets/microsoft/listings.md` |
 | How the SSH config is read or edited | Behaviour above, `tests/TrayControlForServers.Config.Tests/`, the data section of `docs/development.md` |
 | A workflow, or what CI runs | The CI section of `docs/development.md` |
 | A setting's shape | A step in `Classes/SettingsMigrations.cs` and a scenario in `tests/TrayControlForServers.Settings.Tests/` |

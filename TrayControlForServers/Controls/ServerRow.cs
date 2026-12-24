@@ -43,8 +43,9 @@ public sealed partial class ServerRow : UserControl
             BorderThickness = new Thickness(0),
         };
         ClearButtonHighlight(open);
-        ToolTipService.SetToolTip(open, UiText.Format("row.details-tip", ("name", ServerVisuals.Name(server))));
-        AutomationProperties.SetName(open, $"{ServerVisuals.Name(server)}, {ServerVisuals.StateText(server)}");
+        string attention = AttentionVisuals.Summary(server);
+        ToolTipService.SetToolTip(open, UiText.Format("row.details-tip", ("name", ServerVisuals.Name(server))) + (attention.Length > 0 ? "\n" + attention : ""));
+        AutomationProperties.SetName(open, $"{ServerVisuals.Name(server)}, {ServerVisuals.StateText(server)}{(attention.Length > 0 ? ", " + attention : "")}");
         AutomationProperties.SetAutomationId(open, "ServerRow_" + server.Alias);
         open.Click += (_, _) => onOpen();
 
@@ -64,7 +65,25 @@ public sealed partial class ServerRow : UserControl
             : StateLine(server);
         details.Tapped += (_, _) => onOpen();   // hit-testable for its tooltips, so it opens the page itself
 
-        var nameLine = NameLine(server, buttons);
+        // The last icon, rather than the invisible edge of its button, lines up with the figures' end where those
+        // are below it.
+        bool isTable = layout is ServerListLayout.Graphs or ServerListLayout.Bars;
+
+        // Where the figures are below the name, a second line would push them out of line with the next server's.
+        if (!isTable && AttentionVisuals.Badges(server) is { } badges)
+        {
+            buttons.Children.Insert(0, badges);
+        }
+
+        var line = NameLine(server, buttons, mostLines: isTable ? 2 : 1);
+        line.Margin = new Thickness(0, 0, isTable ? 0 : -RowIconButton.Inset, 0);
+
+        var nameLine = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { line } };
+        if (isTable && AttentionVisuals.Note(server) is { } note)
+        {
+            nameLine.Children.Add(note);
+        }
+
         var content = layout switch
         {
             ServerListLayout.Tiles => ArrangeTile(open, nameLine, details),
@@ -114,7 +133,8 @@ public sealed partial class ServerRow : UserControl
 
     // ── Parts ───────────────────────────────────────────────────────────
     /// <summary>The status dot and name, with the server's buttons at the end of the same line.</summary>
-    private static Grid NameLine(Server server, StackPanel buttons)
+    /// <param name="mostLines">How many lines a long name may take.</param>
+    private static Grid NameLine(Server server, StackPanel buttons, int mostLines)
     {
         Grid.SetColumn(buttons, 1);
         return new Grid
@@ -125,17 +145,18 @@ public sealed partial class ServerRow : UserControl
                 new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) },
                 new ColumnDefinition { Width = GridLength.Auto },
             },
-            Children = { NameWithDot(server), buttons },
+            Children = { NameWithDot(server, mostLines), buttons },
         };
     }
 
-    private static Grid NameWithDot(Server server)
+    private static Grid NameWithDot(Server server, int mostLines)
     {
         var dot = ServerVisuals.StatusDot(server);
         var text = new TextBlock
         {
             Text = ServerVisuals.Name(server),
-            MaxLines = 2,
+            MaxLines = mostLines,
+            TextWrapping = mostLines > 1 ? TextWrapping.Wrap : TextWrapping.NoWrap,
             Style = ServerVisuals.Style("BodyStrongTextBlockStyle"),
             TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Center,
@@ -183,7 +204,7 @@ public sealed partial class ServerRow : UserControl
     };
 
     /// <summary>One line: the name with its buttons, and the figures under the table's heading.</summary>
-    private static Grid ArrangeTable(Button open, Grid nameLine, FrameworkElement details)
+    private static Grid ArrangeTable(Button open, StackPanel nameLine, FrameworkElement details)
     {
         var line = TableGrid();
         details.Margin = new Thickness(0, 7, 0, 7);
@@ -193,11 +214,11 @@ public sealed partial class ServerRow : UserControl
     }
 
     /// <summary>The name with its buttons over the figures.</summary>
-    private static Grid ArrangeBoxes(Button open, Grid nameLine, FrameworkElement details) =>
+    private static Grid ArrangeBoxes(Button open, StackPanel nameLine, FrameworkElement details) =>
         Surface(open, Stacked(nameLine, details, new Thickness(EdgePadding, 4, EdgePadding, 9)));
 
     /// <summary>A card of its own: the name with its buttons on top, the gauges below.</summary>
-    private static Grid ArrangeTile(Button open, Grid nameLine, FrameworkElement details)
+    private static Grid ArrangeTile(Button open, StackPanel nameLine, FrameworkElement details)
     {
         details.VerticalAlignment = VerticalAlignment.Top;
         var parts = Stacked(nameLine, details, new Thickness(EdgePadding, 6, EdgePadding, 10));
@@ -209,11 +230,8 @@ public sealed partial class ServerRow : UserControl
     }
 
     /// <summary>The name line over the figures, both across the whole width.</summary>
-    private static Grid Stacked(Grid nameLine, FrameworkElement details, Thickness padding)
+    private static Grid Stacked(StackPanel nameLine, FrameworkElement details, Thickness padding)
     {
-        // The last icon, rather than the invisible edge of its button, lines up with the figures' end.
-        nameLine.Margin = new Thickness(0, 0, -RowIconButton.Inset, 0);
-
         var parts = new Grid
         {
             Padding = padding,

@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using WinUIAppKit.Settings;
 using TrayControlForServers.Classes;
 using TrayControlForServers.Models;
+using TrayControlForServers.Services.Docker;
 using TrayControlForServers.ViewModels;
 
 var scenarios = new List<(string Name, Action<string> Body)>
@@ -15,6 +16,7 @@ var scenarios = new List<(string Name, Action<string> Body)>
     ("a saved false for a setting that defaults to true stays false", FalseStaysFalse),
     ("a file that isn't JSON is kept as .bad, defaults are written, and it is not a first run", NotJson),
     ("a current file loads without a backup", CurrentVersion),
+    ("a file from 1.0.0 gets the defaults for what came later", FromFirstVersion),
     ("a file from a newer version is backed up and loaded as far as this version understands", NewerVersion),
     ("Reset keeps the old file and writes defaults", ResetKeepsOldFile),
 };
@@ -71,14 +73,18 @@ void KeepsValues(string path)
     settings.Language = "fr-CA";
     settings.ServerLayout = ServerListLayout.Boxes;
     settings.ShowThisPc = false;
-    settings.Servers = [new("web1", "Web server"), new("db.home", null, 1000)];
+    settings.ShowDocker = false;
+    settings.CheckImageUpdates = true;
+    settings.StackSort = StackSort.Name;
+    settings.Servers = [new("web1", "Web server"), new("db.home", null, 1000, false)];
     store.Save(settings);
 
     var loaded = Store(path).Load().Settings;
     Check(loaded.Language == "fr-CA", "the language is kept");
     Check(loaded.ServerLayout == ServerListLayout.Boxes && (int)ServerListLayout.Boxes == 2, "the layout is kept, under its permanent number");
     Check(!loaded.ShowThisPc, "hiding this PC is kept");
-    Check(loaded.Servers.SequenceEqual([new("web1", "Web server"), new("db.home", null, 1000)]), "the servers with their display names and link speeds are kept, in order");
+    Check(loaded.Servers.SequenceEqual([new("web1", "Web server"), new("db.home", null, 1000, false)]), "the servers with their own settings are kept, in order");
+    Check(loaded is { ShowDocker: false, CheckImageUpdates: true, StackSort: StackSort.Name }, "the Docker choices are kept");
 }
 
 void FalseStaysFalse(string path)
@@ -110,6 +116,16 @@ void CurrentVersion(string path)
 
     Check(result.Outcome == SettingsLoadOutcome.Loaded, "the outcome is Loaded");
     Check(result.BackupPath == null && Directory.GetFiles(Path.GetDirectoryName(path)!).Length == 1, "no backup was made");
+}
+
+void FromFirstVersion(string path)
+{
+    File.WriteAllText(path, """{ "SchemaVersion": 0, "Servers": [{ "Name": "web1", "DisplayName": null, "LinkMegabits": 1000 }] }""");
+    var settings = Store(path).Load().Settings;
+
+    Check(settings is { ShowDocker: true, CheckImageUpdates: false, StackSort: StackSort.Status }, "containers show, and no registry is asked");
+    Check(settings is { WarnFromPercentFull: 90, WarnBelowFreeGigabytes: 50 }, "the storage warnings have their defaults");
+    Check(settings.Servers.SequenceEqual([new("web1", null, 1000)]) && settings.Servers[0].ShowDocker, "a server shows its containers");
 }
 
 void NewerVersion(string path)

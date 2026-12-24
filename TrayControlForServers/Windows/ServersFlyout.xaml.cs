@@ -7,6 +7,7 @@ using TrayControlForServers.Classes;
 using TrayControlForServers.Controls;
 using TrayControlForServers.Models;
 using TrayControlForServers.Services;
+using TrayControlForServers.Services.Docker;
 
 namespace TrayControlForServers.Windows;
 
@@ -25,12 +26,14 @@ public sealed partial class ServersFlyout : Window
     private readonly ServerMonitorService _service;
     private readonly FlyoutController _controller;
     private readonly ServerList _list;
+    private readonly AttentionList _attention;
 
     public ServersFlyout(ServerMonitorService service)
     {
         InitializeComponent();
         _service = service;
         _list = new ServerList(RowsPanel, service, () => SettingsManager.Current.ServerLayout, OpenServer, () => _controller!.Dismiss(), canChange: false);
+        _attention = new AttentionList(AttentionPanel, () => service.Listed, OpenServer, OpenWindow, () => _controller!.Dismiss(), Act);
 
         AppTheme.Track(this);
         Refresh();
@@ -102,6 +105,7 @@ public sealed partial class ServersFlyout : Window
     private void Refresh()
     {
         _list.Refresh();
+        _attention.Refresh();
         Layouts.Refresh();
         Layouts.Visibility = _service.Listed.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
@@ -115,7 +119,23 @@ public sealed partial class ServersFlyout : Window
         DetailsWindow.ShowServer(server.Alias);
     }
 
-    private void Details_Click(object sender, RoutedEventArgs e)
+    /// <summary>Do something to a container at once, or on its server's page when it is asked about or worth following.</summary>
+    private void Act(Server server, DockerAction action)
+    {
+        if (action.NeedsConfirmation)
+        {
+            OpenServer(server);
+            DetailsWindow.Act(server.Alias, action);
+        }
+        else
+        {
+            _service.Act(server.Alias, action);
+        }
+    }
+
+    private void Details_Click(object sender, RoutedEventArgs e) => OpenWindow();
+
+    private void OpenWindow()
     {
         _controller.Dismiss();
         DetailsWindow.ShowInstance();

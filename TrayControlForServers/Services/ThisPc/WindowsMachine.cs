@@ -1,9 +1,11 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.IO;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 using TrayControlForServers.Services.Metrics;
+using TrayControlForServers.Services.Storage;
 
 namespace TrayControlForServers.Services.ThisPc;
 
@@ -104,6 +106,25 @@ public sealed partial class WindowsMachine : IMachine
         var query = default(PropertyQuery);   // all zeros asks for the device's standard description
         return DeviceIoControl(disk, StorageQueryProperty, ref query, Marshal.SizeOf<PropertyQuery>(), out DeviceDescription device, Marshal.SizeOf<DeviceDescription>(), out _, 0)
             && device.BusType == BusIsFileBacked;
+    }
+
+    public IReadOnlyList<Partition> Partitions()
+    {
+        var found = new List<Partition>();
+        foreach (var drive in DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed))
+        {
+            try
+            {
+                long free = drive.AvailableFreeSpace;
+                found.Add(new Partition(drive.Name.TrimEnd('\\'), drive.TotalSize - free, free));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // Locked by BitLocker, not formatted, or just unplugged.
+            }
+        }
+
+        return StorageScript.Sorted(found);
     }
 
     // ── Network ─────────────────────────────────────────────────────────

@@ -10,6 +10,6 @@ namespace TrayControlForServers.Classes;
 /// </summary>
 internal static class SettingsMigrations
 {
-    /// <summary>The steps, in order; the current schema version is their count. None yet: no version has shipped.</summary>
+    /// <summary>The steps, in order; the current schema version is their count. None yet: everything added since 1.0.0 has a default that suits an older file.</summary>
     public static IReadOnlyList<Action<JsonObject>> Steps { get; } = [];
 }

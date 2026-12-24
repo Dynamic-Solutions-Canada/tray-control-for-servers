@@ -1,6 +1,8 @@
 using TrayControlForServers.Services.Config;
+using TrayControlForServers.Services.Docker;
 using TrayControlForServers.Services.Metrics;
 using TrayControlForServers.Services.Ssh;
+using TrayControlForServers.Services.Storage;
 
 namespace TrayControlForServers.Models;
 
@@ -67,9 +69,36 @@ public sealed class Server(SshHost? host)
     /// </summary>
     public bool NeedsAttention => State == ServerState.Failed && Failure?.Kind != FailureKind.NoReadings;
 
-    /// <summary>Forget the readings, so old figures are never shown as current ones.</summary>
+    /// <summary>False when the user doesn't want to see this server's containers.</summary>
+    public bool ShowsDocker { get; set; } = true;
+
+    /// <summary>Its containers, or null when it has no Docker, isn't connected, or the user doesn't want to see them.</summary>
+    public DockerStatus? Docker { get; set; }
+
+    /// <summary>What the user had done to its containers, by stack (empty for those without one): under way, or its result until they close it.</summary>
+    public Dictionary<string, DockerOperation> DockerOperations { get; } = new(StringComparer.Ordinal);
+
+    public bool HasFailingContainers => Docker?.Failing.Any() == true;
+
+    /// <summary>What registries said about its images; kept while it is offline.</summary>
+    public ImageUpdates ImageUpdates { get; } = new();
+
+    /// <summary>Its storage, fullest first; empty until it is known.</summary>
+    public IReadOnlyList<Partition> Partitions { get; set; } = [];
+
+    /// <summary>When the user wants to hear about a partition.</summary>
+    public DiskLimits DiskLimits { get; set; } = DiskLimits.Default;
+
+    public IEnumerable<Partition> NearlyFull => Partitions.Where(DiskLimits.IsNearlyFull);
+
+    /// <summary>The nearly full partitions that also turn the tray icon amber.</summary>
+    public IEnumerable<Partition> UrgentlyFull => Partitions.Where(DiskLimits.IsUrgent);
+
+    /// <summary>Forget the readings, containers and storage, so old ones are never shown as current.</summary>
     public void ClearReadings()
     {
+        Docker = null;
+        Partitions = [];
         Reading = null;
         History.Clear();
     }
