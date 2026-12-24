@@ -1,0 +1,47 @@
+{
+  "microsoft": [
+    {
+      "file": "screenshots/{locale}/00-hero-dark.png",
+      "source": "raw/microsoft/{locale}/00-tray-dark.png",
+      "theme": "dark",
+      "hero": {
+        "layout": "split",
+        "icon": "assets/generated/icon-256.png",
+        "primary": "#22C55E",
+        "accent": "#8B93A1",
+        "textFreeFile": "text-free/00-hero-dark.png"
+      },
+      "caption": "CPU, memory, disk and network, one click away.",
+      "alt": "Tray Control for Servers's name and the headline \"Your servers, at a glance.\" on a green panel, beside the app's real tray popup, enlarged: this PC and four servers, each with the last minute of its CPU, memory, disk and network use as small graphs, and a Terminal button."
+    },
+    {
+      "file": "screenshots/{locale}/01-tray-dark.png",
+      "source": "raw/microsoft/{locale}/00-tray-dark.png",
+      "theme": "dark",
+      "crop": "tray",
+      "caption": "The tray popup: every server's use, and a terminal in one click.",
+      "alt": "Tray Control for Servers's tray popup above the Windows taskbar in the dark theme: this PC, web, database, media and backup, in a table with a percentage over a small coloured graph of the last minute for CPU, memory, disk and network, and a Terminal button; the footer reads All servers online, with Details."
+    },
+    {
+      "file": "screenshots/{locale}/02-overview-dark.png",
+      "source": "raw/microsoft/{locale}/01-overview-dark.png",
+      "theme": "dark",
+      "caption": "The overview: your servers, in your order.",
+      "alt": "The Overview page in the dark theme: a table of this PC and the servers in the list, each with its CPU, memory, disk and network, a Terminal button and a menu, with buttons to change the layout above, and Add server and Open SSH config below."
+    },
+    {
+      "file": "screenshots/{locale}/03-server-dark.png",
+      "source": "raw/microsoft/{locale}/02-server-dark.png",
+      "theme": "dark",
+      "caption": "A server's page: the last minute as graphs.",
+      "alt": "The database server's page in the dark theme: online, with its system's name, a Terminal button, and graphs of the last minute of its CPU, memory, disk and network."
+    },
+    {
+      "file": "screenshots/{locale}/04-editor-dark.png",
+      "source": "raw/microsoft/{locale}/03-editor-dark.png",
+      "theme": "dark",
+      "caption": "Add a server without editing a text file.",
+      "alt": "The Add a server dialog in the dark theme, filled in with a display name, SSH name, address, user, port and key file."
+    }
+  ]
+}

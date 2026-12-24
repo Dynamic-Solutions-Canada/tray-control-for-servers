@@ -1,0 +1,26 @@
+{
+  "project": "TrayControlForServers/TrayControlForServers.csproj",
+  "package_script": "external/winui-app-kit/build/build-msix.ps1",
+  "msix_dir": "TrayControlForServersMSIX",
+  "manifest_strings": {
+    "catalog_dir": "TrayControlForServers/Localization/Catalogs"
+  },
+  "package_output": "TrayControlForServersMSIX/bin/msix-output",
+  "certificate": ".windows-build/signing.pfx",
+  "version_file": "Directory.Build.props",
+  "dev_identity": "TechnicallyReal.TrayControlForServers",
+  "signing": "shared-dev",
+  "trusted_certificate": true,
+  "store_identity": "DynamicSolutionsCA.TrayControlforServers",
+  "store_publisher": "CN=B55B96A5-F10C-49D3-8D0B-7260EDBE7625",
+  "store_identity_switch": "-StoreIdentity",
+  "localization": {
+    "catalog_dir": "TrayControlForServers/Localization/Catalogs",
+    "extra_key_patterns": [
+      "DescriptionKey\\s*=\\s*\"([^\"]+)\""
+    ]
+  },
+  "listing": {
+    "product_name": "Tray Control for Servers"
+  }
+}

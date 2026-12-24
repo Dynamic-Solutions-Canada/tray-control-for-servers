@@ -1,0 +1,60 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.22000.0</TargetFramework>
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <RootNamespace>TrayControlForServers</RootNamespace>
+    <AssemblyName>TrayControlForServers</AssemblyName>
+    <Platforms>x64;ARM64</Platforms>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <Configurations>Debug;Release</Configurations>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Resources\TrayControlForServers.ico</ApplicationIcon>
+      <!-- The source-generated Windows calls in Services/Ssh/SshProcess.cs need it. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <!-- Shared tray / flyout / settings plumbing (git submodule) -->
+  <ItemGroup>
+    <ProjectReference Include="..\external\winui-app-kit\WinUIAppKit\WinUIAppKit.csproj" />
+  </ItemGroup>
+
+  <!-- NuGet packages (versions in Directory.Packages.props) -->
+  <ItemGroup>
+    <!-- System.Drawing for runtime tray-icon rendering -->
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App" />
+
+    <!-- WinUI 3 (Windows App SDK); the manifest's Microsoft.WindowsAppRuntime dependency moves with it -->
+    <PackageReference Include="Microsoft.WindowsAppSDK" />
+
+    <!-- Structured logging; the shared NLog.config is linked by the kit's build targets -->
+    <PackageReference Include="NLog" />
+  </ItemGroup>
+
+  <!-- Content files to copy to output -->
+  <ItemGroup>
+    <None Remove="Resources\TrayControlForServers.ico" />
+    <None Remove="Resources\TrayControlForServers.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Resources\TrayControlForServers.ico">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resources\TrayControlForServers.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <!-- Interface text: one JSON catalog per language, read by WinUIAppKit.Localization.UiText -->
+  <ItemGroup>
+    <EmbeddedResource Include="Localization\Catalogs\*.json" LogicalName="TrayControlForServers.Localization.%(Filename).json" />
+  </ItemGroup>
+
+  <!-- winui-app-kit's shared XAML: styles, the About page and the Settings rows -->
+  <Import Project="..\external\winui-app-kit\Xaml\WinUIAppKit.Xaml.projitems" Label="Shared" />
+
+  <!-- Shared "Our other apps" cross-promo page (submodule). Bundled data is the offline
+       fallback; the page refreshes its public manifest at runtime. -->
+  <Import Project="..\external\promo\PromotedApps.projitems" Label="Shared" />
+</Project>

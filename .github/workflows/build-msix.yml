@@ -1,0 +1,147 @@
+name: Build and Package
+
+# Local copy of the shared MSIX build baseline (CI-10): the reusable workflow it will call does not
+# exist yet, so this file follows the baseline and is replaced by a call to it once it does.
+#
+# On a v* tag: run the gate (CI-4), build the x64 and ARM64 packages, then create the GitHub Release
+# from the committed notes (REL-5, REL-6). workflow_dispatch runs the gate and the build only.
+#
+# This workflow publishes no binaries anywhere, on purpose (DIST-5). Tray Control for Servers is a paid
+# Microsoft Store app in a public repo, and an Actions artifact or Release asset on a public repo can
+# be downloaded by anyone, so attaching a signed package would give the paid app away. The install
+# route is the Microsoft Store; anyone who wants to run it from source can build it themselves
+# (docs/development.md). Store submission is store-publish.yml, which the same tag runs.
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+# Creates a GitHub Release, so a run in progress is never cancelled.
+concurrency:
+  group: build-msix-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # CI-4: the same gate a developer runs, before anything is built or released. Its listing check
+  # also fails when the notes for the version in Directory.Build.props are missing or too long.
+  validate:
+    name: Validate (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # Submodules too: `dotnet format` loads the app project, which references winui-app-kit.
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # check:icons runs devkit, which needs Node 22.12 or later, below 25 (the kit's Store workflow uses 24).
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Validate
+        run: npm run validate
+
+  build:
+    name: Package (${{ matrix.platform }})
+    needs: validate
+    runs-on: windows-2025
+    # A self-contained publish, makepri, makeappx and signing; well under this on a warm runner.
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        platform: [x64, ARM64]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # Nothing from this build is published; it is the automated check that manifest stamping,
+      # makepri, makeappx and signing still work, so a packaging break shows up on the tag rather
+      # than at Store submission. It signs with a throwaway self-signed certificate made for this
+      # run, with a random password that is never stored (DIST-2).
+      - name: Build MSIX
+        shell: pwsh
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          $password = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+          Write-Host "::add-mask::$password"
+          $cert = New-SelfSignedCertificate -Type Custom -Subject "CN=TrayControlForServers-CI" `
+            -KeyUsage DigitalSignature -CertStoreLocation "Cert:\CurrentUser\My" `
+            -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3")
+          $pfx = Join-Path $env:RUNNER_TEMP "ci-signing.pfx"
+          Export-PfxCertificate -Cert $cert -FilePath $pfx `
+            -Password (ConvertTo-SecureString -String $password -Force -AsPlainText) | Out-Null
+          Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -DeleteKey
+          & "external/winui-app-kit/build/build-msix.ps1" -Platform $env:PLATFORM -TrustedPfxPath $pfx -TrustedPfxPassword $password
+          $buildExit = $LASTEXITCODE
+          Remove-Item $pfx -Force
+          if ($buildExit -ne 0) { Write-Error "build-msix failed"; exit 1 }
+
+  release:
+    name: Create GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    # A tag gets no Release if the packages it names do not build.
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # REL-1, REL-6: the tag must name the version in Directory.Build.props, and its notes must
+      # exist. Never fall back to commit subjects or generated notes.
+      - name: Read version and notes
+        id: notes
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF#refs/tags/}"
+          VERSION="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props | head -1)"
+          if [ "${TAG}" != "v${VERSION}" ]; then
+            echo "::error::Tag ${TAG} does not match <Version>${VERSION}</Version> in Directory.Build.props"
+            exit 1
+          fi
+          NOTES="release-notes/${VERSION}.md"
+          if [ ! -s "${NOTES}" ]; then echo "::error::Missing release notes: ${NOTES}"; exit 1; fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          {
+            echo "body<<RELEASE_EOF"
+            cat "${NOTES}"
+            echo ""
+            echo "## Get it"
+            echo ""
+            echo "Get Tray Control for Servers from the [Microsoft Store](https://apps.microsoft.com/detail/9NCH8BGX7TRD). It installs and stays up to date automatically."
+            echo ""
+            echo "*AI disclosure: this release and the related code were written with the assistance of AI.*"
+            echo "RELEASE_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      # Notes and the tag, no assets (see the comment at the top of this file).
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          name: Tray Control for Servers ${{ steps.notes.outputs.version }}
+          body: ${{ steps.notes.outputs.body }}
+          make_latest: true
+          generate_release_notes: false

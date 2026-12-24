@@ -1,0 +1,298 @@
+{
+  "schemaVersion": 1,
+  "locales": {
+    "en-US": {
+      "title": "Tray Control for Servers",
+      "shortDescription": "See the CPU, memory, disk and network use of your servers in the Windows tray. Open an SSH terminal on any of them in one click. It uses your own SSH config and keys, and installs nothing on your servers.",
+      "fullDescription": "If you look after a few Linux servers, checking on them usually means opening a terminal for each one. Tray Control for Servers puts the answer in the tray: one click shows how busy every server is right now, and one more opens a terminal on it.\n\nIn the tray\n• A green dot on the icon means every server you monitor is online, and amber means one needs your attention.\n• Click the icon for your servers, each with its CPU, memory, disk and network use, updated every second, and a Terminal button.\n• When a server can't be read, it says why in plain words.\n\nNothing to install on your servers\nTray Control for Servers connects with Windows' own SSH client, using the keys and settings you already have. There is no agent to install, no extra port to open and no account to create. While you aren't looking, it only takes a light reading every 10 seconds.\n\nYour SSH config, made easy\nPick servers from your SSH config file, or add, edit and delete them in a simple form, and they work in every other SSH program too. Your comments and other options are left as they are, and the previous version is kept as a backup.\n\nA page for each server\nSee the last minute of CPU, memory, disk and network as graphs, along with the server's system and connection details.\n\nYou decide what it connects to\nTray Control for Servers connects only to the servers you add. It never accepts an unknown server's identity by itself, and warns you when a known one has changed.\n\nYour language\nUse it in English, Spanish, French, German, Simplified Chinese, Brazilian Portuguese or Japanese, in light or dark theme.\n\nPrivate\nNo account, no ads and no tracking. Your servers' names, readings and settings stay on your PC.\n\nRequires Windows 11 with its OpenSSH client. Readings need a Linux server and an SSH key that works without typing a password; the Terminal button works with any SSH server.",
+      "features": [
+        "See every server's CPU, memory, disk and network use from the tray.",
+        "Choose how servers are shown: line graphs, bar graphs, graph boxes or tiles.",
+        "See this PC in the same list, or hide it.",
+        "Open an SSH terminal on a server in one click.",
+        "Nothing to install on your servers: it uses plain SSH.",
+        "Works with your existing SSH config, keys and jump servers.",
+        "Add, edit and remove servers in a simple form instead of a text file.",
+        "Graphs of the last minute for each server.",
+        "A colored dot on the tray icon shows when a server needs attention.",
+        "Explains in plain words why a server can't be reached.",
+        "Warns you when a server's identity has changed.",
+        "Light on your PC: runs at low priority while you aren't looking, so games go first.",
+        "Connects only to the servers you add.",
+        "Light and dark themes, and can start with Windows.",
+        "In English, Spanish, French, German, Simplified Chinese, Brazilian Portuguese and Japanese.",
+        "No account, no ads, no tracking."
+      ],
+      "keywords": [
+        "SSH",
+        "server monitor",
+        "Linux server",
+        "tray",
+        "SSH config",
+        "terminal",
+        "homelab"
+      ],
+      "screenshotCaptions": [
+        "CPU, memory, disk and network, one click away.",
+        "The tray popup: every server's use, and a terminal in one click.",
+        "The overview: your servers, in your order.",
+        "A server's page: the last minute as graphs.",
+        "Add a server without editing a text file."
+      ],
+      "heroHeadline": "Your servers, at a glance.",
+      "heroSubline": "CPU, memory, disk and network, one click away."
+    },
+    "en-CA": {
+      "copyFrom": "en-US"
+    },
+    "es-ES": {
+      "title": "Tray Control for Servers",
+      "shortDescription": "Consulta el uso de CPU, memoria, disco y red de tus servidores en la bandeja de Windows. Abre un terminal SSH en cualquiera de ellos con un clic. Usa tu propia configuración y tus claves SSH, y no instala nada en tus servidores.",
+      "fullDescription": "Si te encargas de unos cuantos servidores Linux, comprobar cómo están suele significar abrir un terminal para cada uno. Tray Control for Servers pone la respuesta en la bandeja: un clic muestra lo ocupado que está cada servidor ahora mismo, y otro abre un terminal en él.\n\nEn la bandeja\n• Un punto verde en el icono significa que todos los servidores que supervisas están en línea, y ámbar, que alguno necesita tu atención.\n• Haz clic en el icono para ver tus servidores, cada uno con su uso de CPU, memoria, disco y red, actualizado cada segundo, y un botón Terminal.\n• Cuando no se puede leer un servidor, te explica por qué con palabras sencillas.\n\nNada que instalar en tus servidores\nTray Control for Servers se conecta con el cliente SSH de Windows, con las claves y la configuración que ya tienes. No hay agente que instalar, puerto adicional que abrir ni cuenta que crear. Mientras no miras, solo toma una lectura ligera cada 10 segundos.\n\nTu configuración de SSH, fácil\nElige servidores de tu archivo de configuración de SSH, o crea, edita y elimina uno en un formulario sencillo, y funcionará también en cualquier otro programa SSH. Tus comentarios y demás opciones se dejan como están, y se guarda una copia de la versión anterior.\n\nUna página para cada servidor\nConsulta el último minuto de CPU, memoria, disco y red en gráficos, junto con el sistema y los datos de conexión del servidor.\n\nTú decides a qué se conecta\nTray Control for Servers solo se conecta a los servidores que agregas. Nunca acepta por su cuenta la identidad de un servidor desconocido y te avisa cuando cambia la de uno conocido.\n\nTu idioma\nEn inglés, español, francés, alemán, chino simplificado, portugués de Brasil y japonés, con tema claro u oscuro.\n\nPrivado\nSin cuenta, sin anuncios y sin seguimiento. Los nombres de tus servidores, las lecturas y la configuración se quedan en tu PC.\n\nRequiere Windows 11 con su cliente OpenSSH. Las lecturas necesitan un servidor Linux y una clave SSH que funcione sin escribir una contraseña; el botón Terminal funciona con cualquier servidor SSH.",
+      "features": [
+        "Consulta el uso de CPU, memoria, disco y red de cada servidor desde la bandeja.",
+        "Elige cómo se muestran los servidores: gráficos de líneas, gráficos de barras, cuadros con gráfico o mosaicos.",
+        "Consulta este equipo en la misma lista u ocúltalo.",
+        "Abre un terminal SSH en un servidor con un clic.",
+        "Nada que instalar en tus servidores: usa SSH sin más.",
+        "Funciona con tu configuración de SSH, tus claves y tus servidores de salto.",
+        "Agrega, edita y quita servidores en un formulario sencillo en lugar de un archivo de texto.",
+        "Gráficos del último minuto de cada servidor.",
+        "Un punto de color en el icono indica cuándo un servidor necesita atención.",
+        "Explica con palabras sencillas por qué no se puede acceder a un servidor.",
+        "Te avisa cuando cambia la identidad de un servidor.",
+        "Ligera para tu PC: funciona con prioridad baja mientras no miras, así los juegos van primero.",
+        "Solo se conecta a los servidores que agregas.",
+        "Temas claro y oscuro, y puede iniciarse con Windows.",
+        "En inglés, español, francés, alemán, chino simplificado, portugués de Brasil y japonés.",
+        "Sin cuenta, sin anuncios, sin seguimiento."
+      ],
+      "keywords": [
+        "SSH",
+        "supervisar servidores",
+        "servidor Linux",
+        "bandeja",
+        "configuración SSH",
+        "terminal",
+        "homelab"
+      ],
+      "screenshotCaptions": [
+        "CPU, memoria, disco y red, a un clic.",
+        "La ventana de la bandeja: el uso de cada servidor y un terminal con un clic.",
+        "La vista general: tus servidores, en tu orden.",
+        "La página de un servidor: el último minuto en gráficos.",
+        "Agrega un servidor sin editar un archivo de texto."
+      ],
+      "heroHeadline": "Tus servidores, de un vistazo.",
+      "heroSubline": "CPU, memoria, disco y red, a un clic."
+    },
+    "fr-FR": {
+      "title": "Tray Control for Servers",
+      "shortDescription": "Voyez l’utilisation du processeur, de la mémoire, du disque et du réseau de vos serveurs dans la zone de notification. Ouvrez un terminal SSH en un clic. L’application utilise votre configuration SSH et n’installe rien sur vos serveurs.",
+      "fullDescription": "Quand on s’occupe de quelques serveurs Linux, vérifier leur état revient souvent à ouvrir un terminal pour chacun. Tray Control for Servers met la réponse dans la zone de notification : un clic montre à quel point chaque serveur est occupé, un autre y ouvre un terminal.\n\nDans la zone de notification\n• Un point vert sur l’icône signifie que tous les serveurs surveillés sont en ligne, et orange que l’un d’eux demande votre attention.\n• Cliquez sur l’icône pour voir vos serveurs, chacun avec l’utilisation de son processeur, de sa mémoire, de son disque et de son réseau, actualisée chaque seconde, et un bouton Terminal.\n• Quand un serveur ne peut pas être lu, la raison est expliquée simplement.\n\nRien à installer sur vos serveurs\nTray Control for Servers se connecte avec le client SSH de Windows, avec les clés et les réglages que vous avez déjà. Aucun agent à installer, aucun port supplémentaire à ouvrir, aucun compte à créer. Quand vous ne regardez pas, elle se contente d’une mesure légère toutes les 10 secondes.\n\nVotre configuration SSH, en toute simplicité\nChoisissez des serveurs dans votre fichier de configuration SSH, ou créez, modifiez et supprimez-en un dans un formulaire simple, et il fonctionne aussi dans tous vos autres programmes SSH. Vos commentaires et autres options restent tels quels, et la version précédente est conservée en sauvegarde.\n\nUne page pour chaque serveur\nVoyez la dernière minute du processeur, de la mémoire, du disque et du réseau en graphiques, avec le système et les détails de connexion du serveur.\n\nVous décidez à quoi elle se connecte\nTray Control for Servers ne se connecte qu’aux serveurs que vous ajoutez. L’application n’accepte jamais d’elle-même l’identité d’un serveur inconnu et vous avertit quand celle d’un serveur connu a changé.\n\nVotre langue\nEn anglais, espagnol, français, allemand, chinois simplifié, portugais du Brésil et japonais, avec un thème clair ou sombre.\n\nConfidentialité\nPas de compte, pas de publicité, pas de suivi. Les noms de vos serveurs, les mesures et vos réglages restent sur votre PC.\n\nNécessite Windows 11 avec son client OpenSSH. Les mesures demandent un serveur Linux et une clé SSH qui fonctionne sans saisir de mot de passe ; le bouton Terminal fonctionne avec tout serveur SSH.",
+      "features": [
+        "Voyez le processeur, la mémoire, le disque et le réseau de chaque serveur dans la zone de notification.",
+        "Choisissez l’affichage des serveurs : graphiques en courbes, graphiques en barres, cases avec graphique ou vignettes.",
+        "Affichez ce PC dans la même liste, ou masquez-le.",
+        "Ouvrez un terminal SSH sur un serveur en un clic.",
+        "Rien à installer sur vos serveurs : SSH suffit.",
+        "Fonctionne avec votre configuration SSH, vos clés et vos serveurs de rebond.",
+        "Ajoutez, modifiez et supprimez des serveurs dans un formulaire simple plutôt qu’un fichier texte.",
+        "Des graphiques de la dernière minute pour chaque serveur.",
+        "Un point de couleur sur l’icône indique qu’un serveur demande votre attention.",
+        "Explique simplement pourquoi un serveur est injoignable.",
+        "Vous avertit quand l’identité d’un serveur a changé.",
+        "Légère pour votre PC : elle tourne en priorité basse quand vous ne regardez pas, les jeux passent donc d’abord.",
+        "Ne se connecte qu’aux serveurs que vous ajoutez.",
+        "Thèmes clair et sombre, et démarrage avec Windows possible.",
+        "En anglais, espagnol, français, allemand, chinois simplifié, portugais du Brésil et japonais.",
+        "Pas de compte, pas de publicité, pas de suivi."
+      ],
+      "keywords": [
+        "SSH",
+        "surveillance de serveurs",
+        "serveur Linux",
+        "zone de notification",
+        "configuration SSH",
+        "terminal",
+        "homelab"
+      ],
+      "screenshotCaptions": [
+        "Processeur, mémoire, disque et réseau, en un clic.",
+        "La fenêtre de la zone de notification : l’utilisation de chaque serveur et un terminal en un clic.",
+        "La vue d’ensemble : vos serveurs, dans votre ordre.",
+        "La page d’un serveur : la dernière minute en graphiques.",
+        "Ajoutez un serveur sans modifier de fichier texte."
+      ],
+      "heroHeadline": "Vos serveurs, d’un coup d’œil.",
+      "heroSubline": "Processeur, mémoire, disque et réseau, en un clic."
+    },
+    "fr-CA": {
+      "copyFrom": "fr-FR"
+    },
+    "de-DE": {
+      "title": "Tray Control for Servers",
+      "shortDescription": "Sieh CPU-, Arbeitsspeicher-, Datenträger- und Netzwerkauslastung deiner Server im Infobereich der Taskleiste. Öffne mit einem Klick ein SSH-Terminal. Die App nutzt deine eigene SSH-Konfiguration und installiert nichts auf deinen Servern.",
+      "fullDescription": "Wer sich um ein paar Linux-Server kümmert, öffnet zum Nachsehen meist für jeden ein eigenes Terminal. Tray Control for Servers bringt die Antwort in den Infobereich: Ein Klick zeigt, wie ausgelastet jeder Server gerade ist, und ein weiterer öffnet ein Terminal.\n\nIm Infobereich\n• Ein grüner Punkt am Symbol bedeutet, dass alle überwachten Server online sind, Gelb, dass einer deine Aufmerksamkeit braucht.\n• Klicke auf das Symbol, um deine Server zu sehen, jeden mit CPU-, Arbeitsspeicher-, Datenträger- und Netzwerkauslastung, jede Sekunde aktualisiert, und einer Terminal-Schaltfläche.\n• Kann ein Server nicht gelesen werden, steht der Grund in verständlichen Worten dabei.\n\nNichts auf deinen Servern zu installieren\nTray Control for Servers verbindet sich über den SSH-Client von Windows mit den Schlüsseln und Einstellungen, die du schon hast. Kein Agent, kein zusätzlicher Port, kein Konto. Während du nicht hinsiehst, fragt die App nur alle 10 Sekunden kurz die Werte ab.\n\nDeine SSH-Konfiguration, ganz einfach\nWähle Server aus deiner SSH-Konfigurationsdatei aus. In einem einfachen Formular kannst du sie auch neu anlegen, bearbeiten oder löschen, und sie funktionieren auch in jedem anderen SSH-Programm. Deine Kommentare und übrigen Optionen bleiben unverändert, und die vorherige Fassung wird als Sicherung aufbewahrt.\n\nEine Seite für jeden Server\nSieh die letzte Minute von CPU, Arbeitsspeicher, Datenträger und Netzwerk als Diagramme, dazu das System und die Verbindungsdaten des Servers.\n\nDu bestimmst, womit sich die App verbindet\nTray Control for Servers verbindet sich nur mit den Servern, die du hinzufügst. Die Identität eines unbekannten Servers wird nie von selbst akzeptiert, und du wirst gewarnt, wenn sich eine bekannte geändert hat.\n\nDeine Sprache\nAuf Englisch, Spanisch, Französisch, Deutsch, vereinfachtem Chinesisch, brasilianischem Portugiesisch und Japanisch, in hellem oder dunklem Design.\n\nDatenschutz\nKein Konto, keine Werbung und kein Tracking. Servernamen, Messwerte und Einstellungen bleiben auf deinem PC.\n\nErfordert Windows 11 mit dem OpenSSH-Client. Messwerte brauchen einen Linux-Server und einen SSH-Schlüssel, der ohne Passworteingabe funktioniert; die Terminal-Schaltfläche funktioniert mit jedem SSH-Server.",
+      "features": [
+        "Sieh CPU, Arbeitsspeicher, Datenträger und Netzwerk aller Server im Infobereich.",
+        "Wähle die Ansicht der Server: Liniendiagramme, Balkendiagramme, Diagrammfelder oder Kacheln.",
+        "Zeige diesen PC in derselben Liste an oder blende ihn aus.",
+        "Öffne mit einem Klick ein SSH-Terminal auf einem Server.",
+        "Nichts auf deinen Servern zu installieren: Es genügt SSH.",
+        "Funktioniert mit deiner SSH-Konfiguration, deinen Schlüsseln und Sprungservern.",
+        "Server in einem einfachen Formular statt in einer Textdatei verwalten.",
+        "Diagramme der letzten Minute für jeden Server.",
+        "Ein farbiger Punkt am Symbol zeigt, wenn ein Server Aufmerksamkeit braucht.",
+        "Erklärt verständlich, warum ein Server nicht erreichbar ist.",
+        "Warnt dich, wenn sich die Identität eines Servers geändert hat.",
+        "Schont deinen PC: läuft mit niedriger Priorität, während du nicht hinsiehst, damit Spiele Vorrang haben.",
+        "Verbindet sich nur mit den Servern, die du hinzufügst.",
+        "Helles und dunkles Design, Start mit Windows möglich.",
+        "Auf Englisch, Spanisch, Französisch, Deutsch, vereinfachtem Chinesisch, brasilianischem Portugiesisch und Japanisch.",
+        "Kein Konto, keine Werbung, kein Tracking."
+      ],
+      "keywords": [
+        "SSH",
+        "Serverüberwachung",
+        "Linux-Server",
+        "Infobereich",
+        "SSH-Konfiguration",
+        "Terminal",
+        "Homelab"
+      ],
+      "screenshotCaptions": [
+        "CPU, Arbeitsspeicher, Datenträger und Netzwerk mit einem Klick.",
+        "Das Popup im Infobereich: die Auslastung jedes Servers und ein Terminal mit einem Klick.",
+        "Die Übersicht: deine Server in deiner Reihenfolge.",
+        "Die Seite eines Servers: die letzte Minute als Diagramme.",
+        "Füge einen Server hinzu, ohne eine Textdatei zu bearbeiten."
+      ],
+      "heroHeadline": "Deine Server auf einen Blick.",
+      "heroSubline": "CPU, Arbeitsspeicher, Datenträger und Netzwerk mit einem Klick."
+    },
+    "zh-CN": {
+      "title": "Tray Control for Servers",
+      "shortDescription": "在 Windows 系统托盘中查看服务器的 CPU、内存、磁盘和网络使用情况。一键在任意服务器上打开 SSH 终端。它使用你自己的 SSH 配置和密钥，不会在服务器上安装任何内容。",
+      "fullDescription": "如果你管理着几台 Linux 服务器，查看它们的状态通常意味着为每台服务器打开一个终端。Tray Control for Servers 把答案放进系统托盘：单击一次即可看到每台服务器当前的繁忙程度，再单击一次即可打开终端。\n\n在系统托盘中\n• 图标上的绿点表示你监视的所有服务器均在线，琥珀色表示有服务器需要关注。\n• 单击图标即可查看你的服务器，每台都显示每秒更新的 CPU、内存、磁盘和网络使用情况，以及一个“终端”按钮。\n• 无法读取某台服务器时，会用通俗的文字说明原因。\n\n无需在服务器上安装任何内容\nTray Control for Servers 通过 Windows 自带的 SSH 客户端连接，使用你已有的密钥和设置。无需安装代理程序、开放额外端口或创建帐户。你未查看时，只会每 10 秒进行一次轻量读取。\n\n让 SSH 配置变得简单\n从你的 SSH 配置文件中选择服务器。在简单的表单中添加、编辑或删除服务器，其他 SSH 程序也同样可用。你的注释和其他选项保持不变，并会保留上一版本作为备份。\n\n每台服务器一个页面\n以图表查看最近一分钟的 CPU、内存、磁盘和网络，以及服务器的系统和连接信息。\n\n由你决定连接哪些服务器\nTray Control for Servers 只连接你添加的服务器。它绝不会自行接受未知服务器的身份，并会在已知服务器的身份发生变化时提醒你。\n\n你的语言\n支持英语、西班牙语、法语、德语、简体中文、巴西葡萄牙语和日语，提供浅色和深色主题。\n\n隐私\n无需帐户，没有广告，没有跟踪。服务器名称、读数和设置都保留在你的电脑上。\n\n需要 Windows 11 及其 OpenSSH 客户端。读数需要 Linux 服务器以及无需输入密码即可使用的 SSH 密钥；“终端”按钮适用于任何 SSH 服务器。",
+      "features": [
+        "在系统托盘中查看每台服务器的 CPU、内存、磁盘和网络使用情况。",
+        "选择服务器的显示方式：折线图、条形图、图表方块或磁贴。",
+        "在同一列表中查看此电脑，也可以将其隐藏。",
+        "一键在服务器上打开 SSH 终端。",
+        "无需在服务器上安装任何内容：只使用 SSH。",
+        "适用于你现有的 SSH 配置、密钥和跳板服务器。",
+        "在简单的表单中添加、编辑和删除服务器，无需编辑文本文件。",
+        "每台服务器最近一分钟的图表。",
+        "托盘图标上的彩色圆点提示有服务器需要关注。",
+        "用通俗的文字说明服务器无法访问的原因。",
+        "服务器身份发生变化时提醒你。",
+        "占用很少：你未查看时以低优先级运行，让游戏优先。",
+        "只连接你添加的服务器。",
+        "浅色和深色主题，可随 Windows 启动。",
+        "支持英语、西班牙语、法语、德语、简体中文、巴西葡萄牙语和日语。",
+        "无需帐户，没有广告，没有跟踪。"
+      ],
+      "keywords": [
+        "SSH",
+        "服务器监视",
+        "Linux 服务器",
+        "系统托盘",
+        "SSH 配置",
+        "终端",
+        "homelab"
+      ],
+      "screenshotCaptions": [
+        "CPU、内存、磁盘和网络，一键即达。",
+        "托盘弹出窗口：每台服务器的使用情况，一键打开终端。",
+        "概览：你的服务器，按你的顺序排列。",
+        "服务器页面：以图表显示最近一分钟。",
+        "无需编辑文本文件即可添加服务器。"
+      ],
+      "heroHeadline": "服务器状态，一目了然。",
+      "heroSubline": "CPU、内存、磁盘和网络，一键即达。"
+    },
+    "pt-BR": {
+      "title": "Tray Control for Servers",
+      "shortDescription": "Veja o uso de CPU, memória, disco e rede dos seus servidores na bandeja do Windows. Abra um terminal SSH em qualquer um deles com um clique. Usa sua própria configuração e suas chaves SSH, e não instala nada nos servidores.",
+      "fullDescription": "Para quem cuida de alguns servidores Linux, verificar como eles estão costuma significar abrir um terminal para cada um. O Tray Control for Servers coloca a resposta na bandeja: um clique mostra o quanto cada servidor está ocupado agora, e outro abre um terminal nele.\n\nNa bandeja\n• Um ponto verde no ícone significa que todos os servidores monitorados estão online, e âmbar que algum precisa da sua atenção.\n• Clique no ícone para ver seus servidores, cada um com o uso de CPU, memória, disco e rede, atualizado a cada segundo, e um botão Terminal.\n• Quando não é possível ler um servidor, o motivo aparece em palavras simples.\n\nNada para instalar nos servidores\nO Tray Control for Servers se conecta com o cliente SSH do próprio Windows, usando as chaves e configurações que você já tem. Não há agente para instalar, porta extra para abrir nem conta para criar. Quando você não está olhando, ele faz só uma leitura leve a cada 10 segundos.\n\nSua configuração do SSH, sem complicação\nEscolha servidores do seu arquivo de configuração do SSH, ou crie, edite e exclua um em um formulário simples, e ele funciona em qualquer outro programa SSH também. Seus comentários e outras opções ficam como estão, e a versão anterior é mantida como backup.\n\nUma página para cada servidor\nVeja o último minuto de CPU, memória, disco e rede em gráficos, junto com o sistema e os dados de conexão do servidor.\n\nVocê decide a que ele se conecta\nO Tray Control for Servers se conecta apenas aos servidores que você adiciona. Ele nunca aceita sozinho a identidade de um servidor desconhecido e avisa quando a de um conhecido muda.\n\nSeu idioma\nEm inglês, espanhol, francês, alemão, chinês simplificado, português do Brasil e japonês, com tema claro ou escuro.\n\nPrivado\nSem conta, sem anúncios e sem rastreamento. Os nomes dos servidores, as leituras e as configurações ficam no seu PC.\n\nRequer o Windows 11 com o cliente OpenSSH. As leituras precisam de um servidor Linux e de uma chave SSH que funcione sem digitar senha; o botão Terminal funciona com qualquer servidor SSH.",
+      "features": [
+        "Veja o uso de CPU, memória, disco e rede de cada servidor na bandeja.",
+        "Escolha como os servidores aparecem: gráficos de linhas, gráficos de barras, caixas com gráfico ou blocos.",
+        "Veja este computador na mesma lista ou oculte-o.",
+        "Abra um terminal SSH em um servidor com um clique.",
+        "Nada para instalar nos servidores: usa apenas SSH.",
+        "Funciona com sua configuração do SSH, suas chaves e seus servidores de salto.",
+        "Adicione, edite e remova servidores em um formulário simples em vez de um arquivo de texto.",
+        "Gráficos do último minuto de cada servidor.",
+        "Um ponto colorido no ícone mostra quando um servidor precisa de atenção.",
+        "Explica em palavras simples por que um servidor não pode ser acessado.",
+        "Avisa quando a identidade de um servidor muda.",
+        "Leve para o seu PC: roda em baixa prioridade enquanto você não está olhando, para que os jogos venham primeiro.",
+        "Conecta-se apenas aos servidores que você adiciona.",
+        "Temas claro e escuro, e pode iniciar com o Windows.",
+        "Em inglês, espanhol, francês, alemão, chinês simplificado, português do Brasil e japonês.",
+        "Sem conta, sem anúncios, sem rastreamento."
+      ],
+      "keywords": [
+        "SSH",
+        "monitor de servidores",
+        "servidor Linux",
+        "bandeja",
+        "configuração SSH",
+        "terminal",
+        "homelab"
+      ],
+      "screenshotCaptions": [
+        "CPU, memória, disco e rede, a um clique.",
+        "A janela da bandeja: o uso de cada servidor e um terminal com um clique.",
+        "A visão geral: seus servidores, na sua ordem.",
+        "A página de um servidor: o último minuto em gráficos.",
+        "Adicione um servidor sem editar um arquivo de texto."
+      ],
+      "heroHeadline": "Seus servidores, num relance.",
+      "heroSubline": "CPU, memória, disco e rede, a um clique."
+    },
+    "ja-JP": {
+      "title": "Tray Control for Servers",
+      "shortDescription": "サーバーの CPU、メモリ、ディスク、ネットワークの使用状況を Windows のシステム トレイで確認できます。ワンクリックで SSH ターミナルを開けます。お使いの SSH 構成とキーを使い、サーバーには何もインストールしません。",
+      "fullDescription": "Linux サーバーを何台か管理していると、状態を確認するたびに 1 台ずつターミナルを開くことになりがちです。Tray Control for Servers なら、その答えがシステム トレイにあります。1 回のクリックで各サーバーの現在の負荷がわかり、もう 1 回でターミナルが開きます。\n\nシステム トレイで\n• アイコンの緑の点は監視中のすべてのサーバーがオンラインであること、オレンジの点は確認が必要なサーバーがあることを示します。\n• アイコンをクリックすると、サーバーごとに CPU、メモリ、ディスク、ネットワークの使用状況が 1 秒ごとに更新されて表示され、［ターミナル］ボタンも使えます。\n• サーバーを読み取れないときは、その理由をわかりやすく表示します。\n\nサーバーへのインストールは不要\nTray Control for Servers は Windows 標準の SSH クライアントで、すでにお使いのキーと設定を使って接続します。エージェントのインストールも、追加のポートの開放も、アカウントの作成も必要ありません。表示していない間は、10 秒ごとに軽い測定を行うだけです。\n\nSSH 構成をもっと簡単に\nサーバーは SSH 構成ファイルから選んで追加できます。簡単なフォームで追加、編集、削除でき、ほかの SSH プログラムでもそのまま使えます。コメントやほかのオプションは変更されず、直前の内容はバックアップとして残ります。\n\nサーバーごとのページ\n直近 1 分の CPU、メモリ、ディスク、ネットワークをグラフで確認でき、システムと接続の詳細も表示されます。\n\n接続先を決めるのはあなた\nTray Control for Servers は、追加したサーバーにのみ接続します。未知のサーバーの ID を勝手に受け入れることはなく、既知のサーバーの ID が変わったときは警告します。\n\n言語\n英語、スペイン語、フランス語、ドイツ語、簡体字中国語、ブラジル ポルトガル語、日本語に対応し、ライトとダークのテーマを選べます。\n\nプライバシー\nアカウントも広告もトラッキングもありません。サーバー名、測定値、設定は PC に保存されます。\n\nWindows 11 と OpenSSH クライアントが必要です。測定には Linux サーバーと、パスワードを入力せずに使える SSH キーが必要です。［ターミナル］ボタンはどの SSH サーバーでも使えます。",
+      "features": [
+        "各サーバーの CPU、メモリ、ディスク、ネットワークの使用状況をシステム トレイで確認。",
+        "サーバーの表示形式を、折れ線グラフ、棒グラフ、グラフ付きボックス、タイルから選択。",
+        "この PC も同じ一覧に表示。非表示にもできます。",
+        "ワンクリックでサーバーの SSH ターミナルを開く。",
+        "サーバーへのインストールは不要。使うのは SSH だけ。",
+        "既存の SSH 構成、キー、踏み台サーバーに対応。",
+        "テキスト ファイルではなく簡単なフォームでサーバーを追加、編集、削除。",
+        "サーバーごとに直近 1 分のグラフを表示。",
+        "確認が必要なサーバーがあると、アイコンの色付きの点でお知らせ。",
+        "サーバーに接続できない理由をわかりやすく説明。",
+        "サーバーの ID が変わったときに警告。",
+        "PC への負担が軽い: 表示していない間は低い優先度で動作し、ゲームを優先します。",
+        "追加したサーバーにのみ接続。",
+        "ライトとダークのテーマ、Windows の起動時の自動開始に対応。",
+        "英語、スペイン語、フランス語、ドイツ語、簡体字中国語、ブラジル ポルトガル語、日本語に対応。",
+        "アカウント、広告、トラッキングなし。"
+      ],
+      "keywords": [
+        "SSH",
+        "サーバー監視",
+        "Linux サーバー",
+        "システム トレイ",
+        "SSH 構成",
+        "ターミナル",
+        "homelab"
+      ],
+      "screenshotCaptions": [
+        "CPU、メモリ、ディスク、ネットワークをワンクリックで。",
+        "トレイのポップアップ: 各サーバーの使用状況と、ワンクリックで開くターミナル。",
+        "概要: サーバーを好きな順序で表示。",
+        "サーバーのページ: 直近 1 分をグラフで表示。",
+        "テキスト ファイルを編集せずにサーバーを追加。"
+      ],
+      "heroHeadline": "サーバーの状態がひと目でわかる。",
+      "heroSubline": "CPU、メモリ、ディスク、ネットワークをワンクリックで。"
+    }
+  }
+}

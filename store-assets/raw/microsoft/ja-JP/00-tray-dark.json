@@ -1,0 +1,27 @@
+{
+    "screen":  {
+                   "height":  2160,
+                   "width":  3840
+               },
+    "scale":  200,
+    "window":  {
+                   "x":  2704,
+                   "y":  1230,
+                   "width":  1120,
+                   "height":  818
+               },
+    "workArea":  {
+                     "x":  0,
+                     "y":  0,
+                     "width":  3840,
+                     "height":  2064
+                 },
+    "theme":  {
+                  "apps":  "dark",
+                  "system":  "dark"
+              },
+    "wallpaper":  "img19.jpg",
+    "effects":  true,
+    "os":  "10.0.26200",
+    "capturedUtc":  "2026-12-24T15:30:14Z"
+}

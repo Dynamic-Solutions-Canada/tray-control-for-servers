@@ -1,0 +1,9 @@
+{
+  "targets": {
+    "windows": {
+      "images": "TrayControlForServersMSIX/Images",
+      "ico": "TrayControlForServers/Resources/TrayControlForServers.ico",
+      "tiles": false
+    }
+  }
+}

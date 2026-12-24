@@ -1,0 +1,75 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using WinUIAppKit.Localization;
+using WinUIAppKit.Settings;
+using TrayControlForServers.Classes;
+using TrayControlForServers.ViewModels;
+
+namespace TrayControlForServers.Pages;
+
+/// <summary>
+/// App-wide settings (the NavigationView's built-in Settings item). The startup, language and theme
+/// rows are the kit's shared Settings rows (UI-4); this page saves what they report. Edits apply and save
+/// immediately.
+/// </summary>
+public sealed partial class GeneralPage : Page
+{
+    public GeneralPage()
+    {
+        InitializeComponent();
+
+        StartupRow.Registration = MainWindow.Startup;
+        StartupRow.StatusChanged += isOn =>
+        {
+            SettingsManager.Current.Startup = isOn;
+            SettingsManager.Save();
+        };
+        LanguageRow.ChoiceChanged += identity =>
+        {
+            SettingsManager.Current.Language = identity;
+            SettingsManager.Save();
+        };
+        ThemeRow.ChoiceChanged += choice =>
+        {
+            SettingsManager.Current.AppTheme = choice;
+            SettingsManager.Save();
+        };
+        ThisPcSwitch.IsOn = SettingsManager.Current.ShowThisPc;
+
+        // The kit's Reset row asks on the details window (CONF-4). The window is read once the page is
+        // shown, because the page can be built while the window is being created.
+        Loaded += (_, _) => ResetRow.Window = DetailsWindow.Instance;
+        ResetRow.ResetAsync = ResetSettingsAsync;
+        ResetRow.KeptNote = () => UiText.Get("settings.reset-kept");
+        ResetRow.ResetCompleted += DetailsWindow.ReloadSettingsPage;
+
+        // Shown once, on the launch that found the settings file unreadable (CONF-2, UI-15).
+        if (SettingsManager.TakeResetNotice() is { } notice)
+        {
+            NoticeHost.Content = SettingsResetNotice.Create(notice.BackupPath);
+        }
+    }
+
+    private void ThisPc_Toggled(object sender, RoutedEventArgs e)
+    {
+        // Setting the switch to what is saved, as the page opens, is not a change.
+        if (ThisPcSwitch.IsOn != SettingsManager.Current.ShowThisPc)
+        {
+            MainWindow.ChangeSettings(settings => settings.ShowThisPc = ThisPcSwitch.IsOn);
+        }
+    }
+
+    // ── Reset ───────────────────────────────────────────────────────────
+    /// <summary>
+    /// The app's part of "Reset settings", run by the kit's row once the user confirms: reset the store
+    /// (which keeps the old file and applies the default theme and language), then empty the server list, as the
+    /// default says. The SSH config isn't the app's to reset. The row then raises ResetCompleted, which
+    /// opens this page again so every row shows the defaults.
+    /// </summary>
+    private static Task ResetSettingsAsync()
+    {
+        SettingsManager.Reset();
+        MainWindow.Service.SettingsChanged();
+        return Task.CompletedTask;
+    }
+}

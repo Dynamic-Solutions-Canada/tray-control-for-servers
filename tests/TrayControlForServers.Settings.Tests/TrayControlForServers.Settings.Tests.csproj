@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>TrayControlForServers.Settings.Tests</RootNamespace>
+  </PropertyGroup>
+  <!-- The real settings store from winui-app-kit and the app's real schema steps and settings class,
+       linked unchanged. The kit's theme and window types are the stand-ins in Stubs.cs, so this runs
+       on Linux. -->
+  <ItemGroup>
+    <Compile Include="../../external/winui-app-kit/WinUIAppKit/Settings/JsonSettingsStore.cs" Link="Linked/JsonSettingsStore.cs" />
+    <Compile Include="../../external/winui-app-kit/WinUIAppKit/Settings/AtomicFile.cs" Link="Linked/AtomicFile.cs" />
+    <Compile Include="../../TrayControlForServers/Classes/SettingsMigrations.cs" Link="Linked/SettingsMigrations.cs" />
+    <Compile Include="../../TrayControlForServers/Models/AddedServer.cs" Link="Linked/AddedServer.cs" />
+    <Compile Include="../../TrayControlForServers/ViewModels/UserSettings.cs" Link="Linked/UserSettings.cs" />
+  </ItemGroup>
+  <!-- Versions come from Directory.Packages.props (the kit's shared versions). -->
+  <ItemGroup>
+    <PackageReference Include="NLog" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,64 @@
+<p align="center">
+  <img src="assets/generated/icon-256.png" alt="Tray Control for Servers" width="120">
+</p>
+
+<h1 align="center">Tray Control for Servers</h1>
+
+<p align="center">
+  See the CPU, memory, disk and network use of your servers in the Windows tray.
+</p>
+
+<p align="center">
+  <img src="store-assets/microsoft/screenshots/en-US/00-hero-dark.png" alt="Tray Control for Servers's name and the headline &quot;Your servers, at a glance.&quot; on a green panel, beside the app's real tray popup, enlarged: this PC and four servers, each with the last minute of its CPU, memory, disk and network use as small graphs, and a Terminal button." width="760">
+</p>
+
+<p align="center">
+  <img src="store-assets/microsoft/screenshots/en-US/02-overview-dark.png" alt="The Overview page: every server in the list, with its use and a menu" width="250">
+  &nbsp;
+  <img src="store-assets/microsoft/screenshots/en-US/03-server-dark.png" alt="A server's page: the last minute of its CPU, memory, disk and network as graphs" width="250">
+</p>
+
+If you look after a few Linux servers, checking on them usually means opening a terminal for each one. Tray Control for Servers puts the answer in the Windows tray: one click shows how busy every server is right now, and one more opens a terminal on it. It connects over plain SSH, with your own keys, and installs nothing on the servers.
+
+## Features
+
+- **Every server at a glance:** click the tray icon for each server's CPU, memory, disk and network use, updated every second.
+- **See what is filling up:** each figure has an upright bar that turns from green through amber to red. Show the servers as a table, tiles or filling boxes, in the order you like.
+- **A terminal in one click:** each server has a Terminal button that opens an SSH session.
+- **Status in the tray:** a green dot means every server is online, and amber means one needs your attention. When a server can't be read, the app says why.
+- **Nothing to install on servers:** no agent, no open port, no account.
+- **Your SSH config, made easy:** servers come from your SSH config file. Add, edit or remove one in a simple form; comments and other options stay as they are, and the previous version is kept as a backup.
+- **A page for each server:** graphs of the last minute, with the server's system and connection details.
+- **Fits in:** follows Windows' light or dark theme and language, and can start when you sign in.
+
+## Get it
+
+Tray Control for Servers is on its way to the Microsoft Store. To build it yourself, follow the [development guide](docs/development.md).
+
+### Requirements
+
+- Windows 11 on x64 or ARM64, with its OpenSSH client (installed by default).
+- For readings: a Linux server, and an SSH key that works without typing a password (a key in the Windows SSH agent counts). The Terminal button works with any SSH server, passwords included.
+
+## How it works
+
+Nothing connects until you add a server. The app then keeps one SSH connection open to it, through Windows' own `ssh.exe`, so your config, keys and jump servers work as they do in a terminal. A small script, sent with the connection and never saved on the server, reads Linux's own counters each time the app asks. The app asks once a second while the tray list or window is open, and every 10 seconds otherwise, at low priority, so the graphs are filled in when you look.
+
+The app never accepts a server's identity by itself. The first time, open the server with the Terminal button and confirm its identity there; if a known server's identity changes, the app stops and tells you.
+
+A container is measured by its own use and limits, not its host's.
+
+Tray Control for Servers collects no telemetry or crash reports.
+
+## Languages
+
+Tray Control for Servers is available in English (United States and Canada), Spanish, French (France and Canada), German, Simplified Chinese, Brazilian Portuguese and Japanese. It follows Windows' language unless you pick one in Settings.
+
+## Developers
+
+- [Development guide](docs/development.md): build, install, checks, and where the app stores data.
+- [Agent instructions](AGENTS.md): architecture, behavior rules and conventions.
+
+## License
+
+Copyright (c) 2026 Dynamic Solutions. Licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE), free for personal and other noncommercial use.

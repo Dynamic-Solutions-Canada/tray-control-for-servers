@@ -1,0 +1,26 @@
+{
+  "name": "tray-control-for-servers",
+  "private": true,
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "scripts": {
+    "package:desktop:dev": "external/winui-app-kit/scripts/windows-build --dev",
+    "verify:desktop": "external/winui-app-kit/scripts/windows-build --build-only --configuration Debug",
+    "install:desktop": "external/winui-app-kit/scripts/windows-build --install",
+    "package:desktop": "external/winui-app-kit/scripts/windows-build --no-sign",
+    "test": "external/winui-app-kit/scripts/run-tests",
+    "validate": "npm run format:check && npm run notices && npm run check:kit-ref && npm run check:gitignore && npm run check:icons && npm run check:l10n && npm run check:listing && npm run check:screenshots && npm run check:hero && npm test",
+    "icons": "external/winui-app-kit/scripts/devkit icons",
+    "check:icons": "external/winui-app-kit/scripts/devkit icons --check",
+    "hero": "external/winui-app-kit/scripts/devkit hero",
+    "check:hero": "external/winui-app-kit/scripts/devkit hero --check",
+    "format": "external/winui-app-kit/scripts/format",
+    "format:check": "external/winui-app-kit/scripts/format --check",
+    "check:l10n": "python3 external/winui-app-kit/scripts/check-localization.py",
+    "check:listing": "python3 external/winui-app-kit/scripts/check-listing.py",
+    "check:gitignore": "external/winui-app-kit/scripts/check-gitignore .",
+    "check:kit-ref": "external/winui-app-kit/scripts/check-kit-ref .",
+    "shots:render": "python3 external/winui-app-kit/scripts/store/render-screenshots.py",
+    "check:screenshots": "python3 external/winui-app-kit/scripts/store/render-screenshots.py --check",
+    "notices": "external/winui-app-kit/scripts/notices"
+  }
+}

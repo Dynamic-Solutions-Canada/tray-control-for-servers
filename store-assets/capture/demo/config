@@ -1,0 +1,21 @@
+Host web
+    HostName web.example.com
+    User deploy
+
+Host database
+    HostName db.example.com
+    User deploy
+    Port 2222
+
+Host media
+    HostName 192.168.1.20
+    User admin
+
+Host backup
+    HostName 192.168.1.30
+    User admin
+    ProxyJump media
+
+Host staging
+    HostName staging.example.com
+    User deploy
