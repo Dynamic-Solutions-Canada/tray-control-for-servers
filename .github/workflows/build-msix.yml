@@ -145,6 +145,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       # Installed copies look for the AppImage by its exact name (DIST-10), and check the digest GitHub gives for it.
+      # The artifact keeps the folder the package was built in, which is named after the version.
       - name: Get the AppImage
         uses: actions/download-artifact@v8
         with:
@@ -156,7 +157,7 @@ jobs:
           VERSION: ${{ steps.notes.outputs.version }}
         run: |
           set -euo pipefail
-          cd assets
+          cd "assets/${VERSION}"
           sha256sum "TrayControlForServers-${VERSION}-linux-x64.AppImage" > SHA256SUMS
 
       # No Windows package (see the comment at the top of this file).
@@ -169,5 +170,5 @@ jobs:
           generate_release_notes: false
           fail_on_unmatched_files: true
           files: |
-            assets/*.AppImage
-            assets/SHA256SUMS
+            assets/*/*.AppImage
+            assets/*/SHA256SUMS
