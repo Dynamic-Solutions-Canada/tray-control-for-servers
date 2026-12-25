@@ -54,7 +54,7 @@ concurrency:
 
 jobs:
   publish:
-    uses: Dynamic-Solutions-Canada/winui-app-kit/.github/workflows/store-publish.yml@v5.1.0
+    uses: Dynamic-Solutions-Canada/winui-app-kit/.github/workflows/store-publish.yml@v5.2.0
     with:
       store_product_id: 9NCH8BGX7TRD
       # Paid, US $0.99 with the family's free trial (D-014).
