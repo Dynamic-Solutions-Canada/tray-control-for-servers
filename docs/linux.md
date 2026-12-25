@@ -34,7 +34,7 @@ Every screen has the Windows app's layout, order, sizes and wording, compared si
 - **The desktop's own** font, light or dark theme, window frame and dialog windows; on KDE its colours and accent colour too. A dialog's title is in its title bar.
 - **Its own icons** for servers, terminals and disks, because Windows' come from a font that can't be shipped.
 - **No menu button** that folds the navigation, which always shows.
-- **"Our other apps"** lists the same apps from the same catalogue. Its buttons open an app's website where there is one, and otherwise its Microsoft Store page.
+- **"Our other apps"** lists the same apps from the same catalogue. Its buttons open an app's page on our website, which offers its downloads.
 
 ## Limits and defaults
 
