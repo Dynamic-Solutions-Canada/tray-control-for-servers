@@ -21,7 +21,7 @@ A second copy of the logic in Python was ruled out because every later change to
 | | KDE Plasma | GNOME |
 | --- | --- | --- |
 | Tray icon | Built in | Needs the AppIndicator extension: Ubuntu includes it, Fedora doesn't |
-| One click on the icon | Opens the popup | Opens the icon's menu, with Servers at the top |
+| One click on the icon | Opens the popup | Opens the icon's menu, with Open, the popup, at the top; a double-click opens the popup directly |
 | Popup beside the icon | Yes, with a small KWin script that Settings can turn off | No, an ordinary window |
 
 Without a tray, the app opens its window after 10 seconds and says why. When a tray that was there goes away, only the window's notice says so. "This computer" is read with the same script as a server, so its Docker containers show too, which the Windows app doesn't offer.

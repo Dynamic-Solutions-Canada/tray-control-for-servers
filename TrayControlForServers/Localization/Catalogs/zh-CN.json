@@ -135,7 +135,7 @@
   "list.unreadable": "无法读取 SSH 配置文件。显示的服务器来自上次成功读取的内容。",
   "menu.exit": "退出",
   "menu.logs": "打开日志文件夹",
-  "menu.open": "打开 Tray Control for Servers",
+  "menu.open": "打开",
   "nav.add": "添加服务器",
   "nav.overview": "概览",
   "nav.servers": "服务器",

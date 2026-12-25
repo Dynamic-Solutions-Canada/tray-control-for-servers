@@ -121,8 +121,8 @@ class App(QObject):
             listed["statusLine"],
             pixmaps_of(tray_images(listed["tray"], self._is_panel_dark())),
             (
-                MenuItem("popup", t("nav.servers")),
-                MenuItem("window", t("menu.open")),
+                MenuItem("popup", t("menu.open")),  # first, as GNOME opens this menu on a click
+                MenuItem("window", t("flyout.details")),
                 MenuItem(),
                 MenuItem("logs", t("menu.logs")),
                 MenuItem("exit", t("menu.exit")),
@@ -149,10 +149,7 @@ class App(QObject):
 
     def _open_popup(self) -> None:
         """Asked for in the menu, which doesn't say where the icon is, so it opens where it last did."""
-        if self._last_click is None:
-            self._popup.toggle(0, 0, is_placed=False)
-        else:
-            self._toggle_popup(*self._last_click)
+        self._popup.open(self._last_click, is_placed=self._helper.ensure())
 
     def _do(self, action: str) -> None:
         if action == "popup":

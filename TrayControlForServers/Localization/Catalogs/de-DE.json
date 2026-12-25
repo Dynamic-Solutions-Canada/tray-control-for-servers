@@ -135,7 +135,7 @@
   "list.unreadable": "Die SSH-Konfigurationsdatei konnte nicht gelesen werden. Angezeigte Server stammen vom letzten erfolgreichen Lesen.",
   "menu.exit": "Beenden",
   "menu.logs": "Protokollordner öffnen",
-  "menu.open": "Tray Control for Servers öffnen",
+  "menu.open": "Öffnen",
   "nav.add": "Server hinzufügen",
   "nav.overview": "Übersicht",
   "nav.servers": "Server",

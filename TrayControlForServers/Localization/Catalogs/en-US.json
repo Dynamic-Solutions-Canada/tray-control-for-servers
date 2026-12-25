@@ -135,7 +135,7 @@
   "list.unreadable": "The SSH config file couldn't be read. Any servers shown are from the last time it could.",
   "menu.exit": "Exit",
   "menu.logs": "Open logs folder",
-  "menu.open": "Open Tray Control for Servers",
+  "menu.open": "Open",
   "nav.add": "Add server",
   "nav.overview": "Overview",
   "nav.servers": "Servers",

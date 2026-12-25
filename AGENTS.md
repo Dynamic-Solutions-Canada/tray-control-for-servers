@@ -67,7 +67,7 @@ This repo follows the shared standards at https://github.com/Dynamic-Solutions-C
 - **Containers** are measured from their control group (their own use, against their own limits), because `/proc` there shows the whole host.
 - **Docker and storage:** by itself the app only looks; it starts, stops, pulls or recreates something only when the user picks that. Every rule, such as what counts as failing, as an update or as nearly full, is in [.agents/guides/docker-and-storage.md](.agents/guides/docker-and-storage.md): read it before changing either.
 - **The editor changes only what the user changed.** Comments, order, line endings and options it doesn't know stay byte for byte; a new server goes above the first wildcard section, because in SSH config the first value wins; a rename follows into other servers' `ProxyJump`. Entries that share a section or come from an included file are read-only. The version before each edit is kept as `config.before-tray-control`.
-- **Tray click or double-click** opens the flyout. Double-click deliberately does the same as a click.
+- **Tray click or double-click** opens the flyout. Double-click deliberately does the same as a click. In the icon's menu, Open opens the flyout and Details the window.
 
 ## Conventions and gotchas
 

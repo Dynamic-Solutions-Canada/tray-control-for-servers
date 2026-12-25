@@ -135,7 +135,7 @@
   "list.unreadable": "Le fichier de configuration SSH n’a pas pu être lu. Les serveurs affichés datent de la dernière lecture réussie.",
   "menu.exit": "Quitter",
   "menu.logs": "Ouvrir le dossier des journaux",
-  "menu.open": "Ouvrir Tray Control for Servers",
+  "menu.open": "Ouvrir",
   "nav.add": "Ajouter un serveur",
   "nav.overview": "Vue d’ensemble",
   "nav.servers": "Serveurs",

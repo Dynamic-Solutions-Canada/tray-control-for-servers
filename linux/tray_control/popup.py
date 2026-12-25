@@ -89,13 +89,14 @@ class Popup(QWidget):
         if self.isVisible():
             self.dismiss()
         elif time.monotonic() - self._closed_at > _JUST_CLOSED:
-            self._show(x, y, is_placed)
+            self.open((x, y), is_placed)
 
-    def _show(self, x: int, y: int, is_placed: bool) -> None:
+    def open(self, click: tuple[int, int] | None, is_placed: bool) -> None:
+        """Show it, in front if it is open already. click is where the icon is, or None when that isn't known."""
         self._is_placed = is_placed
         # Without help the desktop puts it anywhere, so it then has a title bar to be moved and closed by.
         self.setWindowFlags(Qt.WindowType.Window | (Qt.WindowType.FramelessWindowHint if is_placed else Qt.WindowType.Widget))
-        self.setWindowTitle(popup_caption(x, y) if is_placed else IDENTITY.name)
+        self.setWindowTitle(popup_caption(click) if is_placed else IDENTITY.name)
         self._refresh(force=True)
         self.show()
         self.raise_()

@@ -161,7 +161,8 @@ public sealed partial class MainWindow : Window
     private void ShowContextMenu(int x, int y)
     {
         new TrayMenu()
-            .Add(UiText.Get("menu.open"), DetailsWindow.ShowInstance)
+            .Add(UiText.Get("menu.open"), () => _flyout.ShowAt(x, y))
+            .Add(UiText.Get("flyout.details"), DetailsWindow.ShowInstance)
             .Add(UiText.Get("kit.settings.title"), DetailsWindow.ShowSettings)
             .Add(UiText.Get("menu.logs"), OpenLogsFolder)
             .AddSeparator()

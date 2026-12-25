@@ -5,10 +5,19 @@ import subprocess
 import sys
 from unittest import mock
 
-from linux_app_kit import processes, registration, terminal
+from linux_app_kit import kwin, processes, registration, terminal
 from linux_app_kit.autostart import Autostart
 
 from .support import HomeTest
+
+
+class PopupCaptionTests(HomeTest):
+    """What the popup's title tells the KWin script."""
+
+    def test_place(self):
+        with mock.patch.object(kwin, "_uses_native_pixels", return_value=False):
+            self.assertEqual("tray-popup -5 20 logical", kwin.popup_caption((-5, 20)))
+        self.assertEqual("tray-popup pointer", kwin.popup_caption(None))
 
 
 class RegistrationTests(HomeTest):

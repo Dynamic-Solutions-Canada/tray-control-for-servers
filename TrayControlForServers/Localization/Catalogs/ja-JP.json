@@ -135,7 +135,7 @@
   "list.unreadable": "SSH 構成ファイルを読み取れませんでした。表示されているサーバーは、前回読み取れたときのものです。",
   "menu.exit": "終了",
   "menu.logs": "ログ フォルダーを開く",
-  "menu.open": "Tray Control for Servers を開く",
+  "menu.open": "開く",
   "nav.add": "サーバーを追加",
   "nav.overview": "概要",
   "nav.servers": "サーバー",

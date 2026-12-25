@@ -20,10 +20,13 @@ _TEMPLATE = Path(__file__).parent / "kwin" / "popup.js"
 _TIMEOUT = 2000
 
 
-def popup_caption(x: int, y: int) -> str:
-    """The popup's window title, which tells the script where the icon was clicked. No user sees it."""
+def popup_caption(click: tuple[int, int] | None) -> str:
+    """The popup's window title, which tells the script where the icon was clicked, or without a click to use the
+    pointer. No user sees it."""
+    if click is None:
+        return "tray-popup pointer"
     unit = "native" if _uses_native_pixels() else "logical"
-    return f"tray-popup {x} {y} {unit}"
+    return f"tray-popup {click[0]} {click[1]} {unit}"
 
 
 def _uses_native_pixels() -> bool:
