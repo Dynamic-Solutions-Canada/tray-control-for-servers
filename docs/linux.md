@@ -1,4 +1,4 @@
-> **Scope:** the Linux version of Tray Control for Servers: what users get, its limits, where it stores data, how it is built and released, and the draft app standards that come out of it.
+> **Scope:** the Linux version of Tray Control for Servers: what users get, its limits, where it stores data, and how it is built and released.
 > **Governs:** `linux/**`
 
 # Tray Control for Servers on Linux
@@ -87,20 +87,3 @@ Needs Docker; nothing is installed on the host. The first run builds a Debian 12
 ### Checking on a real desktop
 
 Unit tests and previews don't prove the tray, the popup's place, terminals, start at login, sign-out, or restarting into an update. Check those on the `linux` test VM of windows-build-tools, on KDE and on GNOME, before a release. Checked by hand on Ubuntu 26.04 on 2026-12-24: all of them, with a stand-in for GitHub in the update test. Not checked: a screen with scaling, several screens, X11, Fedora, and other desktops.
-
-## Draft app standards
-
-To be proposed for `app-standards` as a Linux stack page. They come from Little Launcher and held up here:
-
-- **Where it lives:** a native Linux version is in `linux/` in the product's repo, shares its version and `v*` tag, and shares catalogs and data formats with the Windows app.
-- **Toolkit:** Qt Widgets with PySide6 for native apps, Electron only for web content (D-057 already covers web products).
-- **Shared logic:** logic that already exists and is tested in C# runs as a separate process, and is not written again in Python.
-- **Tray:** the desktop's own StatusNotifierItem protocol rather than Qt's tray icon, which doesn't say where it was clicked, with a menu that can do everything a click can, and a stated fallback where there is no tray.
-- **Popup placement:** an optional KWin helper that the user turns on; never installed silently.
-- **Delivery:** AppImage only, built in a Debian 12 container without network, with the runtime locked by checksum.
-- **Updates:** per DIST-10: a fixed repo and file name, size and checksum verified, the previous file kept, installed only on a click.
-- **Files:** XDG folders, private file permissions, menu and login entries that point at the AppImage itself and not at its temporary mount.
-- **Commands:** `verify:linux`, `test:linux`, `format:linux`, `package:linux`, `preview:linux`.
-- **Testing:** portable tests in CI, pictures of every window drawn without a desktop, a start on the oldest supported systems, then the Linux test VM on both KDE and GNOME before a release.
-- **Code style:** Python formatted and linted by one shared configuration. Little Launcher has none, and its dense one-line style is not to be copied.
-- **Sign-out:** an AppImage's files can vanish before the app has ended, so it ends quietly when they do. Otherwise every sign-out leaves a crash report.

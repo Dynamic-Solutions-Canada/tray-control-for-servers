@@ -4,7 +4,7 @@ Tray Control for Servers is a resident WinUI 3 tray app for people who look afte
 
 ## Standards
 
-This repo follows the shared standards at https://github.com/Dynamic-Solutions-Canada/app-standards. Read the index for this stack, https://github.com/Dynamic-Solutions-Canada/app-standards/blob/main/stacks/windows.md, then the topic file for the area you are changing. Where this file differs from the standards, this file wins and says why.
+This repo follows the shared standards at https://github.com/Dynamic-Solutions-Canada/app-standards. Read the index for this stack, https://github.com/Dynamic-Solutions-Canada/app-standards/blob/main/stacks/windows.md (for `linux/`, [linux.md](https://github.com/Dynamic-Solutions-Canada/app-standards/blob/main/stacks/linux.md)), then the topic file for the area you are changing. Where this file differs from the standards, this file wins and says why.
 
 ## Architecture
 
