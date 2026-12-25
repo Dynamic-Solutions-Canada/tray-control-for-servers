@@ -124,7 +124,11 @@ internal static partial class CoreTests
         form["linkSpeed"] = "fast";
         Check(core.Ask(form)!.StartsWith("Enter the network link speed"), "link speed is checked");
         form["linkSpeed"] = "1000";
+        form["stackFolders"] = "servers";
+        Check(core.Ask(form)!.StartsWith("Enter stack folders"), "stack folders are checked");
+        form["stackFolders"] = "/servers, ~/stacks";
         Equal(null, core.Ask(form), "saved");
+        Check(File.ReadAllText(core.SettingsPath).Contains("/servers, ~/stacks"), "and kept");
         Check(File.ReadAllText(core.ConfigPath).Contains("Host web2"), "renamed in the file");
 
         core.Send(new { command = "move", alias = "refused", target = "web2", isAfter = false });

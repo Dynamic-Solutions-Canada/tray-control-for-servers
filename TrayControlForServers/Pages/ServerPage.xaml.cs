@@ -107,7 +107,7 @@ public sealed partial class ServerPage : LivePage
     private void ShowDocker(Server server)
     {
         DockerSection.Visibility = Shown(server.Docker != null);
-        StackFilters.Visibility = Shown(server.Docker?.Containers.Count > 1 || (server.Docker != null && StackFilters.Filter.IsActive));
+        StackFilters.Visibility = Shown(server.Docker?.HasSeveral == true || (server.Docker != null && StackFilters.Filter.IsActive));
         UpdateButton.Visibility = Shown(server.Docker?.Updates > 0);
         StackTools.Visibility = Shown(StackFilters.Visibility == Visibility.Visible || UpdateButton.Visibility == Visibility.Visible);   // or it leaves a gap
         _stacks.Refresh(server);

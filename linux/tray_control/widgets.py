@@ -168,7 +168,7 @@ class ElidedLabel(QWidget):
 # Icons
 
 
-_ICON_COLORS = {"problem": "caution", "disk": "caution", "update": "accent", "check": "good"}
+_ICON_COLORS = {"stack": "secondary", "container": "secondary", "problem": "caution", "disk": "caution", "update": "accent", "check": "good"}
 
 
 class IconWidget(QWidget):

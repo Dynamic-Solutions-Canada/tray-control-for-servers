@@ -5,4 +5,5 @@ namespace TrayControlForServers.Models;
 /// <param name="DisplayName">What the app calls it instead, or null for the same name.</param>
 /// <param name="LinkMegabits">Its network link speed as the user entered it, or null; used only where the server reports none.</param>
 /// <param name="ShowDocker">False when the user doesn't want to see its containers.</param>
-public sealed record AddedServer(string Name, string? DisplayName = null, int? LinkMegabits = null, bool ShowDocker = true);
+/// <param name="StackFolders">Where its compose stacks are, as the user typed it, or null; see <see cref="Services.Docker.StackFolders"/>.</param>
+public sealed record AddedServer(string Name, string? DisplayName = null, int? LinkMegabits = null, bool ShowDocker = true, string? StackFolders = null);

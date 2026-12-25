@@ -11,17 +11,33 @@ public enum DockerVerb
 
     /// <summary>Pull newer images, then make the containers again from the stack's compose files.</summary>
     Recreate,
+
+    /// <summary>Make and start the containers of a stack that is down, from the compose files in its folder.</summary>
+    Up,
+
+    /// <summary>Stop and remove a stack's containers and networks. Its volumes stay.</summary>
+    Down,
+
+    /// <summary>Stop and remove one container. Its volumes stay.</summary>
+    Remove,
 }
 
 /// <summary>Something the user asked Docker on a server to do. Nothing here ever runs by itself.</summary>
 /// <param name="Stack">The compose project, or empty for a container without one.</param>
 /// <param name="Containers">What it is about: one container, several of a stack's to recreate, or all of the stack's.</param>
 /// <param name="IsWholeStack">True for the stack itself, which compose handles in the order its services depend on each other.</param>
-public sealed partial record DockerAction(DockerVerb Verb, string Stack, IReadOnlyList<DockerContainer> Containers, bool IsWholeStack)
+/// <param name="Folder">Where the stack's compose files are, or empty when unknown.</param>
+/// <param name="IsKept">True when the stack stays listed without its containers.</param>
+public sealed partial record DockerAction(DockerVerb Verb, string Stack, IReadOnlyList<DockerContainer> Containers, bool IsWholeStack, string Folder = "", bool IsKept = false)
 {
-    public static DockerAction OnStack(DockerVerb verb, DockerStack stack) => new(verb, stack.Name, stack.Containers, true);
+    public static DockerAction OnStack(DockerVerb verb, DockerStack stack) => new(verb, stack.Name, stack.Containers, true, stack.Folder, stack.IsKept);
 
-    public static DockerAction OnContainer(DockerVerb verb, DockerContainer container) => new(verb, container.Stack, [container], false);
+    /// <param name="stack">The stack it is in, or null when that is unknown.</param>
+    public static DockerAction OnContainer(DockerVerb verb, DockerContainer container, DockerStack? stack) =>
+        new(verb, container.Stack, [container], false, stack?.Folder ?? "", stack?.IsKept ?? false) { EmptiesStack = container.Stack.Length > 0 && stack is { Containers.Count: 1 } };
+
+    /// <summary>True when it is about the only container of a stack: removing that is the same as taking the stack down.</summary>
+    public bool EmptiesStack { get; private init; }
 
     /// <summary>Pull and recreate the picked containers: one action per stack, in the order they come.</summary>
     /// <param name="picked">Those for which <see cref="CanUpdate"/> is true.</param>
@@ -32,7 +48,7 @@ public sealed partial record DockerAction(DockerVerb Verb, string Stack, IReadOn
     public static bool CanUpdate(DockerContainer container) => container.HasUpdate && Offered(null, [container]).Contains(DockerVerb.Recreate);
 
     /// <summary>True when the user is asked first: it takes something away until it is started or made again.</summary>
-    public bool NeedsConfirmation => Verb is DockerVerb.Stop or DockerVerb.Recreate;
+    public bool NeedsConfirmation => Verb is DockerVerb.Stop or DockerVerb.Recreate or DockerVerb.Down or DockerVerb.Remove;
 
     /// <summary>What it is about, in the user's words for it.</summary>
     public string Target => IsWholeStack ? Stack : string.Join(", ", Containers.Select(c => c.ShortName).Distinct());
@@ -47,6 +63,11 @@ public sealed partial record DockerAction(DockerVerb Verb, string Stack, IReadOn
         if ((stack != null && !IsPlain(stack.Name)) || !containers.All(c => IsPlain(c.Name)))
         {
             return [];
+        }
+
+        if (stack is { IsDown: true })
+        {
+            return [DockerVerb.Up];
         }
 
         var verbs = new List<DockerVerb>();
@@ -67,6 +88,8 @@ public sealed partial record DockerAction(DockerVerb Verb, string Stack, IReadOn
         {
             verbs.Add(DockerVerb.Recreate);
         }
+
+        verbs.Add(stack != null ? DockerVerb.Down : DockerVerb.Remove);
 
         return verbs;
     }

@@ -11,6 +11,7 @@
       "writeMb": 2.1,
       "receivedMb": 3.2,
       "sentMb": 42,
+      "stackFolder": "/servers",
       "containers": [
         {
           "stack": "proxy",

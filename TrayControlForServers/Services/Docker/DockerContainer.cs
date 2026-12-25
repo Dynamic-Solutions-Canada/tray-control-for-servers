@@ -56,17 +56,26 @@ public enum StackStatus
 
     /// <summary>Nothing runs, and nothing is wrong with that.</summary>
     Stopped,
+
+    /// <summary>It has no containers; only its compose files are there.</summary>
+    Down,
 }
 
 /// <summary>The containers of one compose project.</summary>
 /// <param name="Name">The project, or empty for the containers without one.</param>
-public sealed record DockerStack(string Name, IReadOnlyList<DockerContainer> Containers)
+/// <param name="Containers">Empty for a stack that is down.</param>
+/// <param name="Folder">Where its compose files are, or empty when unknown.</param>
+/// <param name="IsKept">True when one of the user's <see cref="StackFolders"/> has it under this name, so it stays listed when it is down and can be brought up again as it was.</param>
+public sealed record DockerStack(string Name, IReadOnlyList<DockerContainer> Containers, string Folder = "", bool IsKept = false)
 {
+    public bool IsDown => Containers.Count == 0;
+
     public int Failing => Containers.Count(c => c.Problem != ContainerProblem.None);
 
     public int Updates => Containers.Count(c => c.HasUpdate);
 
-    public StackStatus Status => Failing > 0 ? StackStatus.Failing
+    public StackStatus Status => IsDown ? StackStatus.Down
+        : Failing > 0 ? StackStatus.Failing
         : Updates > 0 ? StackStatus.Updates
         : Containers.Any(c => c.IsActive) ? StackStatus.Healthy
         : StackStatus.Stopped;

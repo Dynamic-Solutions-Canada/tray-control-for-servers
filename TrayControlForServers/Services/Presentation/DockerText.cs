@@ -39,8 +39,34 @@ public static class DockerText
         DockerVerb.Start => "docker.start",
         DockerVerb.Stop => "docker.stop",
         DockerVerb.Restart => "docker.restart",
+        DockerVerb.Up => "docker.up",
+        DockerVerb.Down => "docker.down",
+        DockerVerb.Remove => "docker.remove",
         _ => "docker.recreate",
     };
+
+    /// <summary>What a stack without anything pressing is doing.</summary>
+    public static string QuietSummary(DockerStack stack)
+    {
+        int running = stack.Containers.Count(c => c.IsRunning);
+        return stack.IsDown ? UiText.Get("stacks.down")
+            : running > 0 ? UiText.Plural("docker.running-count", running)
+            : UiText.Get("docker.stopped");
+    }
+
+    /// <summary>The heading over the stacks that have this in common.</summary>
+    public static string StatusName(StackStatus status) => UiText.Get(status switch
+    {
+        StackStatus.Failing => "stacks.show-failing",
+        StackStatus.Updates => "stacks.show-updates",
+        StackStatus.Healthy => "stacks.healthy",
+        StackStatus.Down => "stacks.down",
+        _ => "stacks.show-stopped",
+    });
+
+    /// <summary>What to say about stack folders that can't be looked into, or null when there are none.</summary>
+    public static string? MissingFolders(DockerStatus docker) => docker.MissingFolders.Count == 0 ? null
+        : UiText.Format("docker.missing-folders", ("folders", string.Join(", ", docker.MissingFolders)));
 
     /// <summary>What an action is doing, or how it ended and what that means for the containers.</summary>
     public static string OperationText(DockerOperation operation) => UiText.Get(operation.State switch
@@ -52,9 +78,11 @@ public static class DockerText
             DockerVerb.Start => "docker.starting-now",
             DockerVerb.Stop => "docker.stopping-now",
             DockerVerb.Restart => "docker.restarting-now",
+            DockerVerb.Up => "docker.starting-now",
+            DockerVerb.Down or DockerVerb.Remove => "docker.removing-now",
             _ => "docker.recreating-now",
         },
-        OperationState.Done => "docker.recreated",   // the others leave no result behind
+        OperationState.Done => operation.Action.Verb == DockerVerb.Up ? "docker.up-with-blanks" : "docker.recreated",   // the others leave no result behind
         OperationState.PullFailed => "docker.pull-failed",
         OperationState.NoFiles => "docker.no-files",
         OperationState.NoCompose => "docker.no-compose",
@@ -65,6 +93,8 @@ public static class DockerText
             DockerVerb.Start => "docker.not-started",
             DockerVerb.Stop => "docker.not-stopped",
             DockerVerb.Restart => "docker.not-restarted",
+            DockerVerb.Up => "docker.not-started",
+            DockerVerb.Down or DockerVerb.Remove => "docker.not-removed",
             _ => "docker.not-recreated",
         },
     });
@@ -101,14 +131,37 @@ public static class DockerText
 
     /// <summary>What to ask before something is taken away, naming what is affected.</summary>
     /// <param name="action">One that needs it (<see cref="DockerAction.NeedsConfirmation"/>).</param>
-    public static (string Title, string Body, string Button) Confirmation(DockerAction action)
+    /// <param name="canKeep">True when the user can add stack folders for this server, which keeps a stack listed when it is down.</param>
+    public static (string Title, string Body, string Button) Confirmation(DockerAction action, bool canKeep)
     {
-        bool stops = action.Verb == DockerVerb.Stop;
         string affected = action.IsWholeStack
             ? UiText.Format("docker.affected", ("names", string.Join(", ", action.Containers.Select(c => c.ShortName)))) + "\n\n"
             : "";   // the title names the only one
-        return (UiText.Format(stops ? "docker.stop-title" : "docker.recreate-title", ("name", action.Target)),
-            affected + UiText.Get(stops ? "docker.stop-body" : "docker.recreate-body"),
-            UiText.Get(VerbKey(action.Verb)));
+        var (title, body) = action.Verb switch
+        {
+            DockerVerb.Stop => ("docker.stop-title", UiText.Get("docker.stop-body")),
+            DockerVerb.Down => ("docker.down-title", $"{UiText.Get("docker.down-body")}\n\n{AfterDown(action, canKeep)}"),
+            DockerVerb.Remove => ("docker.remove-title", $"{UiText.Get("docker.remove-body")}\n\n{AfterRemove(action, canKeep)}"),
+            _ => ("docker.recreate-title", UiText.Get("docker.recreate-body")),
+        };
+        return (UiText.Format(title, ("name", action.Target)), affected + body, UiText.Get(VerbKey(action.Verb)));
     }
+
+    /// <summary>Where the stack can be found again: Docker itself forgets it.</summary>
+    private static string AfterDown(DockerAction action, bool canKeep)
+    {
+        if (action.IsKept)
+        {
+            return UiText.Get("docker.down-kept");
+        }
+
+        string gone = action.Folder.Length > 0 ? UiText.Format("docker.down-gone", ("name", action.Stack), ("path", action.Folder)) : UiText.Get("docker.down-gone-nowhere");
+        return canKeep ? $"{gone} {UiText.Get("docker.down-tip")}" : gone;
+    }
+
+    /// <summary>Whether there is a way back.</summary>
+    private static string AfterRemove(DockerAction action, bool canKeep) =>
+        !action.Containers[0].CanRecreate ? UiText.Get("docker.remove-for-good")
+        : action.EmptiesStack ? AfterDown(action, canKeep)
+        : UiText.Get("docker.remove-again");
 }

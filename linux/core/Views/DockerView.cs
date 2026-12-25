@@ -35,7 +35,7 @@ public static class DockerView
         var loose = server.DockerOperations.Where(o => docker.Stacks.All(s => s.Name != o.Key)).Select(o => Operation(o.Value));
 
         var updates = server.ImageUpdates;
-        return new DockerSection(message == null ? null : UiText.Get(message), docker.Containers.Count > 1 || filter.IsActive, [.. loose], stacks,
+        return new DockerSection(message == null ? null : UiText.Get(message), DockerText.MissingFolders(docker), docker.HasSeveral || filter.IsActive, [.. loose], stacks,
             docker.Containers.Count > 0, updates.CheckedAt,
             !checksImages ? UiText.Get("docker.checks-off") : updates.IsChecking ? UiText.Get("docker.checking") : null,
             checksImages && !updates.IsChecking,
@@ -47,20 +47,20 @@ public static class DockerView
 
     /// <summary>What can be done to one container.</summary>
     public static IReadOnlyList<ActionItem> Actions(Server server, DockerContainer container) =>
-        Actions(server, container.Stack, DockerAction.Offered(null, [container]), verb => DockerAction.OnContainer(verb, container));
+        Actions(server, container.Stack, DockerAction.Offered(null, [container]), verb => DockerAction.OnContainer(verb, container, server.Docker?.StackOf(container)));
 
     /// <summary>One action at a time per stack, so nothing can be picked while one runs.</summary>
     private static IReadOnlyList<ActionItem> Actions(Server server, string stack, IReadOnlyList<DockerVerb> verbs, Func<DockerVerb, DockerAction> action) =>
-        [.. verbs.Select(verb => new ActionItem(ListView.Name(verb), UiText.Get(DockerText.VerbKey(verb)), !IsBusy(server, stack), Question(action(verb))))];
+        [.. verbs.Select(verb => new ActionItem(ListView.Name(verb), UiText.Get(DockerText.VerbKey(verb)), !IsBusy(server, stack), Question(action(verb), canKeep: !server.IsThisPc)))];
 
-    private static Confirmation? Question(DockerAction action)
+    private static Confirmation? Question(DockerAction action, bool canKeep)
     {
         if (!action.NeedsConfirmation)
         {
             return null;
         }
 
-        var (title, body, button) = DockerText.Confirmation(action);
+        var (title, body, button) = DockerText.Confirmation(action, canKeep);
         return new Confirmation(title, body, button);
     }
 
@@ -77,20 +77,12 @@ public static class DockerView
         for (int i = 0; i < stacks.Count; i++)
         {
             bool isFirstOfKind = isGrouped && (i == 0 || stacks[i].Status != stacks[i - 1].Status);
-            string? heading = isFirstOfKind ? $"{StatusName(stacks[i].Status)}  ·  {stacks.Count(s => s.Status == stacks[i].Status)}" : null;
+            string? heading = isFirstOfKind ? $"{DockerText.StatusName(stacks[i].Status)}  ·  {stacks.Count(s => s.Status == stacks[i].Status)}" : null;
             shown.Add(Stack(server, stacks[i], heading, filter.IsInside(stacks[i])));
         }
 
         return shown;
     }
-
-    private static string StatusName(StackStatus status) => UiText.Get(status switch
-    {
-        StackStatus.Failing => "stacks.show-failing",
-        StackStatus.Updates => "stacks.show-updates",
-        StackStatus.Healthy => "stacks.healthy",
-        _ => "stacks.show-stopped",
-    });
 
     /// <param name="hasMatchInside">True when the search found something in it, which opens it.</param>
     private static Stack Stack(Server server, DockerStack stack, string? heading, bool hasMatchInside)
@@ -100,8 +92,7 @@ public static class DockerView
         string icon = summary.Length == 0 ? "none" : stack.Failing > 0 ? "problem" : "update";
         if (summary.Length == 0)
         {
-            int running = stack.Containers.Count(c => c.IsRunning);
-            summary = running > 0 ? UiText.Plural("docker.running-count", running) : UiText.Get("docker.stopped");
+            summary = DockerText.QuietSummary(stack);
         }
 
         if (operation is { IsUnderWay: true })
@@ -109,7 +100,7 @@ public static class DockerView
             (icon, summary) = ("none", DockerText.OperationText(operation));   // the stack may be closed
         }
 
-        return new Stack(stack.Name, StackName(stack.Name), heading, icon, summary,
+        return new Stack(stack.Name, StackName(stack.Name), stack.IsDown ? stack.Folder : null, heading, icon, summary,
             hasMatchInside || stack.Failing > 0 || operation is { State: not OperationState.Waiting },
             Actions(server, stack.Name, DockerAction.Offered(stack, stack.Containers), verb => DockerAction.OnStack(verb, stack)),
             operation == null ? null : Operation(operation),

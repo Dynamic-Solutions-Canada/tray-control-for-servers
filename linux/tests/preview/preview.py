@@ -79,7 +79,7 @@ def main() -> None:
 
     for name in [server["alias"] for server in core.list["available"]]:
         core.send("addFromConfig", alias=name)
-    popup._show(0, 0, is_placed=True)
+    popup.open((0, 0), is_placed=True)
     wait(12000)
     for layout in LAYOUTS:
         core.change_settings(layout=layout)
@@ -89,6 +89,30 @@ def main() -> None:
         shoot(popup, f"popup-{layout}")
         shoot(window, f"overview-{layout}")
     popup.close()
+
+    def shoot_down(server: dict) -> None:
+        """The Edit dialog, the question before a stack is taken down, and that stack when it is."""
+        dialog = dialogs._SaveDialog(window, core, "Edit", "Save", server)
+        dialog.content.addWidget(dialog.form)
+        dialog.form._stack_folders.setText("/servers")
+        dialog.show()
+        wait(200)
+        shoot(dialog, "edit-web")
+        dialog.submit()
+        wait(2500)
+        inner = window._server.scroll.widget()
+        stack = next(stack for stack in window._server._page["docker"]["stacks"] if stack["id"] == "proxy")
+        question = next(action for action in stack["actions"] if action["verb"] == "down")["confirm"]
+        print(question["title"], question["body"], sep="\n")
+        core.send("act", alias="web", verb="down", stack="proxy")
+        for _ in range(40):
+            wait(1000)
+            if any(stack["id"] == "proxy" and stack["folder"] for stack in window._server._page["docker"]["stacks"]):
+                break
+        window._server._stacks._opened["proxy"] = True
+        window._server._stacks._build()
+        wait(200)
+        shoot(inner, "down-web")
 
     for server in list(core.list["rows"]):
         window.open_server(server["alias"])
@@ -108,6 +132,8 @@ def main() -> None:
             core.send("updateContainers", alias=server["alias"], containers=containers)
             wait(3500)
             shoot(inner, f"operation-{name}")
+        if server["alias"] == "web":
+            shoot_down(server)
     for page in ("apps", "about", "settings"):
         window.go_to(page)
         wait(2000 if page == "apps" else 300)  # there is no network, so it shows the packaged ones after a moment

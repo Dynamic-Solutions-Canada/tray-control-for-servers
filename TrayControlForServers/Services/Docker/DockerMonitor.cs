@@ -6,7 +6,8 @@ namespace TrayControlForServers.Services.Docker;
 /// <summary>What the user wants to see of Docker.</summary>
 /// <param name="Show">Look at the containers at all.</param>
 /// <param name="CheckUpdates">Also have the server ask registries for newer images.</param>
-public readonly record struct DockerChoice(bool Show, bool CheckUpdates);
+/// <param name="StackFolders">Where to look for stacks that are down (<see cref="Docker.StackFolders"/>), or null for nowhere.</param>
+public readonly record struct DockerChoice(bool Show, bool CheckUpdates, string? StackFolders = null);
 
 /// <summary>
 /// Keeps a connected server's containers up to date, over the same connection as the readings and without
@@ -176,9 +177,9 @@ internal sealed class DockerMonitor
             }
         }
 
-        // The containers show for themselves that they started or stopped; only what they don't tell stays. Of
+        // The containers show for themselves that they started, stopped or went; only what they don't tell stays. Of
         // several updates only the failed ones do, or there would be a result to close for each.
-        if (operation.State == OperationState.Done && (operation.IsBatch || operation.Action.Verb != DockerVerb.Recreate))
+        if (operation.State == OperationState.Done && (operation.IsBatch || !operation.HasMoreToTell))
         {
             _server.DockerOperations.Remove(operation.Action.Stack);
         }
@@ -224,7 +225,7 @@ internal sealed class DockerMonitor
 
     private async Task LookOnceAsync()
     {
-        var answer = await _probe.RunJobAsync(DockerScript.Status, JobLimit, _stop);
+        var answer = await _probe.RunJobAsync(DockerScript.Status(StackFolders.Split(_choice.StackFolders)), JobLimit, _stop);
         _stop.ThrowIfCancellationRequested();
         _lastAnswer = answer ?? [];
         _hasAnswer = true;

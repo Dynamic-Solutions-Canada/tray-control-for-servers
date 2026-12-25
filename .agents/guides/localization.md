@@ -29,6 +29,7 @@ These are deliberate, not gaps:
 
 - Server names, paths and system names, which come from the user's config and servers, and Windows' own error text when the config can't be saved.
 - SSH option names in the config file.
+- "Compose up", "Compose down" and the state "Down": they are named after the commands, which users know by those words.
 - Log files and settings values, which are for diagnosis and must read the same on every machine.
 - The product name, "Tray Control for Servers", in every language.
 - Legal text: the licence, the third-party notices and the privacy policy page, which the About page links to as they are.

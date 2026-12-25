@@ -11,7 +11,7 @@ using TrayControlForServers.Services.Config;
 
 namespace TrayControlForServers.Controls;
 
-/// <summary>What the app keeps about a server (its display name and link speed) and the fields of its SSH config entry, for the Add and Edit dialogs.</summary>
+/// <summary>What the app keeps about a server (such as its display name and link speed) and the fields of its SSH config entry, for the Add and Edit dialogs.</summary>
 public sealed partial class ServerForm : UserControl
 {
     /// <summary>The fastest link speed the form takes, in Mbit/s (1 Tbit/s); more is a typing mistake.</summary>
@@ -48,6 +48,8 @@ public sealed partial class ServerForm : UserControl
         // Only once the server is in the list, and while Settings shows containers at all.
         DockerBox.IsChecked = server?.ShowsDocker ?? true;
         DockerBox.Visibility = server != null && SettingsManager.Current.ShowDocker ? Visibility.Visible : Visibility.Collapsed;
+        StackFoldersBox.Text = server?.StackFolders ?? "";
+        StackFoldersBox.Visibility = DockerBox.Visibility;
         AddressBox.Text = settings?.HostName ?? "";
         UserBox.Text = settings?.User ?? "";
         PortBox.Text = settings?.Port?.ToString() ?? "";
@@ -95,8 +97,13 @@ public sealed partial class ServerForm : UserControl
     /// <summary>Whether to show the server's Docker containers.</summary>
     public bool ShowDocker => DockerBox.IsChecked == true;
 
-    /// <summary>The text key of what is wrong with the link speed, or null.</summary>
-    public string? LinkSpeedProblem => TextOf(LinkSpeedBox) == null || LinkMegabits is >= 1 and <= MaxLinkMegabits ? null : "editor.link-speed-invalid";
+    /// <summary>Where the server's compose stacks are, or null when the field is empty.</summary>
+    public string? StackFolders => TextOf(StackFoldersBox);
+
+    /// <summary>The text key of what is wrong with what the app itself keeps about the server, or null.</summary>
+    public string? Problem => TextOf(LinkSpeedBox) != null && LinkMegabits is not (>= 1 and <= MaxLinkMegabits)
+        ? "editor.link-speed-invalid"
+        : Services.Docker.StackFolders.Problem(StackFolders);
 
     /// <summary>What the fields say now. Empty fields are "not set".</summary>
     public SshHostSettings Settings => _fixed ?? new(

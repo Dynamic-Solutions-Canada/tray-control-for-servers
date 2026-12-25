@@ -16,6 +16,9 @@ public static class DockerActionScript
     public static string For(DockerAction action) => DockerScript.FindDocker + (action.Verb, action.IsWholeStack) switch
     {
         (DockerVerb.Recreate, _) => Recreate(action),
+        (DockerVerb.Up, _) => Up(action),
+        (DockerVerb.Down, _) => Down(action),
+        (DockerVerb.Remove, _) => Remove(action.Containers[0].Name),
         (_, true) => OnStack(action),
         _ => EndWith($"docker {Word(action.Verb)} {action.Containers[0].Name} 2>&1 >/dev/null"),
     };
@@ -40,6 +43,27 @@ public static class DockerActionScript
             + EndWith($"docker compose $j -p {action.Stack} {verb} 2>&1") + "; else "
             + EndWith($"docker {verb} {string.Join(' ', action.Containers.Select(c => c.Name))} 2>&1 >/dev/null") + "; fi";
     }
+
+    private const string NeedCompose = "docker compose version >/dev/null 2>&1 || { echo " + NoCompose + "; exit; }; ";
+
+    /// <summary>What a plain "docker compose up -d" in the stack's folder does. The folder's own name and .env count, as they would there.</summary>
+    private static string Up(DockerAction action) =>
+        $"cd {DockerScript.Quote(action.Folder)} || {{ echo {NoFiles}; exit; }}; " + NeedCompose + FindProgress + EndWith("docker compose $j up -d 2>&1");
+
+    /// <summary>
+    /// By labels, like <see cref="OnStack"/>. Never with the option that deletes volumes. What "docker compose run"
+    /// left behind goes too, or it would hold on to the stack's networks.
+    /// </summary>
+    private static string Down(DockerAction action) =>
+        "cd /; " + NeedCompose + FindProgress + EndWith($"docker compose $j -p {action.Stack} down --remove-orphans 2>&1");
+
+    /// <summary>
+    /// Stopped first, so it can finish what it is doing. One that Docker removes by itself when it ends is then gone
+    /// or on its way, which is no failure.
+    /// </summary>
+    private static string Remove(string container) =>
+        EndWith($"docker stop {container} 2>&1 >/dev/null && {{ e=$(docker rm {container} 2>&1 >/dev/null) || {{ sleep 1; "
+            + $"! docker inspect --type container {container} >/dev/null 2>&1; }} || {{ echo \"$e\"; false; }}; }}");
 
     /// <summary>
     /// The same compose files, folder and environment files the stack was last made with, read from its newest
@@ -81,8 +105,7 @@ public static class DockerActionScript
         string up = services.Length == 0
             ? "docker compose $j \"$@\" up -d  2>&1"
             : $"docker compose $j \"$@\" up -d --no-deps {services} 2>&1 && {{ {Reconnect(filter)}; }}";
-        return $"docker compose version >/dev/null 2>&1 || {{ echo {NoCompose}; exit; }}; "
-            + label + arguments + FindProgress + checkVariables + ignoreBuilt
+        return NeedCompose + label + arguments + FindProgress + checkVariables + ignoreBuilt
             + $"if {pull}; then {EndWith(up)}; else echo {PullFailed}; fi";
     }
 

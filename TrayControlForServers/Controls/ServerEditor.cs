@@ -95,7 +95,7 @@ public static class ServerEditor
         return added;
     }
 
-    /// <summary>Change a server's display name, its link speed and its entry in the SSH config.</summary>
+    /// <summary>Change what the app keeps about a server and its entry in the SSH config.</summary>
     /// <param name="startAtLinkSpeed">True to start in the link speed field, for a user who was just asked for it.</param>
     /// <returns>Its name in the SSH config after saving, or null when the user cancelled.</returns>
     public static async Task<string?> EditAsync(Window window, ServerMonitorService service, Server server, bool startAtLinkSpeed)
@@ -123,7 +123,7 @@ public static class ServerEditor
         {
             // An entry the user left alone isn't checked: ssh may accept what this form wouldn't.
             var settings = form.Settings;
-            args.Cancel = !TrySave(form, settings == before ? null : settings, others, () => service.Update(alias, settings, form.DisplayName, form.LinkMegabits, form.ShowDocker));
+            args.Cancel = !TrySave(form, settings == before ? null : settings, others, () => service.Update(alias, settings, form.DisplayName, form.LinkMegabits, form.ShowDocker, form.StackFolders));
             saved = args.Cancel ? null : settings.Alias;
         };
 
@@ -158,7 +158,7 @@ public static class ServerEditor
     /// <param name="save">Saves them; false when the server is no longer in the file.</param>
     private static bool TrySave(ServerForm form, SshHostSettings? toCheck, IReadOnlyList<string> taken, Func<bool> save)
     {
-        string? problem = form.LinkSpeedProblem ?? (toCheck == null ? null : SshHostRules.Problem(toCheck, taken));
+        string? problem = form.Problem ?? (toCheck == null ? null : SshHostRules.Problem(toCheck, taken));
         if (problem != null)
         {
             form.ShowError(UiText.Get(problem));

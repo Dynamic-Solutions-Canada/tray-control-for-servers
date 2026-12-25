@@ -262,9 +262,10 @@ public sealed class ServerMonitorService : IDisposable
     /// <param name="displayName">What the app calls it, or null for its name in the SSH config.</param>
     /// <param name="linkMegabits">Its network link speed, or null when the user didn't enter one.</param>
     /// <param name="showDocker">Whether to show its containers.</param>
+    /// <param name="stackFolders">Where its compose stacks are, or null when the user didn't say.</param>
     /// <returns>False when the server had meanwhile been removed from the file.</returns>
     /// <inheritdoc cref="AddNew" path="/exception"/>
-    public bool Update(string alias, SshHostSettings settings, string? displayName, int? linkMegabits, bool showDocker)
+    public bool Update(string alias, SshHostSettings settings, string? displayName, int? linkMegabits, bool showDocker, string? stackFolders)
     {
         if (Find(alias) is not { Host: { } host } || (host.Settings != settings && !_config.Update(alias, settings)))
         {
@@ -272,7 +273,7 @@ public sealed class ServerMonitorService : IDisposable
             return false;
         }
 
-        _added()[PlaceOf(alias)] = new AddedServer(settings.Alias, displayName, linkMegabits, showDocker);
+        _added()[PlaceOf(alias)] = new AddedServer(settings.Alias, displayName, linkMegabits, showDocker, stackFolders);
         _saveSettings();
         Reload();
         return true;
@@ -337,6 +338,7 @@ public sealed class ServerMonitorService : IDisposable
             server.DisplayName = added.DisplayName;
             server.LinkMegabits = added.LinkMegabits;
             server.ShowsDocker = added.ShowDocker;
+            server.StackFolders = added.StackFolders;
             servers.Add(server);
         }
 
@@ -357,7 +359,7 @@ public sealed class ServerMonitorService : IDisposable
     {
         server.DiskLimits = _diskLimits();
         var docker = _docker();
-        docker = docker with { Show = docker.Show && server.ShowsDocker };
+        docker = docker with { Show = docker.Show && server.ShowsDocker, StackFolders = server.StackFolders };
         if (_connections.TryGetValue(server.Alias, out var connection))
         {
             connection.SetDocker(docker);

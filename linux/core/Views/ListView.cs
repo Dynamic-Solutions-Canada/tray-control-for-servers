@@ -55,7 +55,7 @@ public static class ListView
     }
 
     private static EditStart? Edit(Server server) => server.Host is not { } host ? null : new EditStart(host.Settings, host.CanEdit,
-        server.DisplayName, server.LinkMegabits, server.HasUnknownLinkSpeed || server.LinkMegabits != null, server.ShowsDocker,
+        server.DisplayName, server.LinkMegabits, server.HasUnknownLinkSpeed || server.LinkMegabits != null, server.ShowsDocker, server.StackFolders,
         !host.CanEdit ? UiText.Get("server.read-only")
         : host.OtherOptions > 0 ? UiText.Plural("editor.kept", host.OtherOptions)
         : null);

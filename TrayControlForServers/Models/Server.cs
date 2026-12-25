@@ -72,6 +72,9 @@ public sealed class Server(SshHost? host)
     /// <summary>False when the user doesn't want to see this server's containers.</summary>
     public bool ShowsDocker { get; set; } = true;
 
+    /// <summary>Where the user said its compose stacks are (<see cref="Services.Docker.StackFolders"/>), or null.</summary>
+    public string? StackFolders { get; set; }
+
     /// <summary>Its containers, or null when it has no Docker, isn't connected, or the user doesn't want to see them.</summary>
     public DockerStatus? Docker { get; set; }
 

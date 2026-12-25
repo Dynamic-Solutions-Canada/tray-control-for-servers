@@ -32,9 +32,10 @@ This repo follows the shared standards at https://github.com/Dynamic-Solutions-C
 | The script that runs on a server, and turning its answers into figures | `Services/Metrics/*` |
 | Docker: what is asked, which containers have a problem, which images have an update, and when | `Services/Docker/*` |
 | Docker: what the user can have done, the scripts that do it, and following their progress | `Services/Docker/DockerAction.cs`, `DockerActionScript.cs`, `DockerOperation.cs` |
+| Docker: the user's stack folders and the stacks found in them | `Services/Docker/StackFolders.cs`, `FoundStack.cs` |
 | Docker in the interface: wording, the stacks on a server's page | `Controls/DockerVisuals.cs`, `DockerStacks.cs` |
 | Search, filter and order of the stacks: the rules, the bar | `Services/Docker/StackFilter.cs`, `StackSort.cs`, `Controls/StackFilterBar.xaml(.cs)` |
-| Start, stop, restart and recreate: the menus and the question first, the progress | `Controls/DockerActions.cs`, `DockerOperationView.cs` |
+| Start, stop, restart, recreate, up, down and remove: the menus and the question first, the progress | `Controls/DockerActions.cs`, `DockerOperationView.cs` |
 | Picking which containers to update | `Controls/UpdateDialog.cs` |
 | The three-dot button and its menu items | `Controls/RowMenu.cs` |
 | Storage: what is asked, how the answer is read, when a partition is nearly full, and when it is looked at | `Services/Storage/*` |
@@ -65,7 +66,7 @@ This repo follows the shared standards at https://github.com/Dynamic-Solutions-C
 - **Server layout:** Line graphs (default), Bar graphs, Graph boxes or Tiles, one setting for the popup and Overview, chosen with the buttons at the top of either. All but Tiles show the last minute.
 - **Limits:** servers don't report a disk's highest speed, so its percentage is how much of the time the busiest disk was working. The network percentage is the fuller direction of the busiest card against its link speed; where a card in use has no known speed (most virtual machines, containers), the server's page asks for it and Edit keeps it (`AddedServer.LinkMegabits`), and until then only the rate shows. A speed the server reports always wins. This PC on Wi-Fi shows only the rate.
 - **Containers** are measured from their control group (their own use, against their own limits), because `/proc` there shows the whole host.
-- **Docker and storage:** by itself the app only looks; it starts, stops, pulls or recreates something only when the user picks that. Every rule, such as what counts as failing, as an update or as nearly full, is in [.agents/guides/docker-and-storage.md](.agents/guides/docker-and-storage.md): read it before changing either.
+- **Docker and storage:** by itself the app only looks; it starts, stops, pulls, recreates or removes something only when the user picks that. Every rule, such as what counts as failing, as an update or as nearly full, is in [.agents/guides/docker-and-storage.md](.agents/guides/docker-and-storage.md): read it before changing either.
 - **The editor changes only what the user changed.** Comments, order, line endings and options it doesn't know stay byte for byte; a new server goes above the first wildcard section, because in SSH config the first value wins; a rename follows into other servers' `ProxyJump`. Entries that share a section or come from an included file are read-only. The version before each edit is kept as `config.before-tray-control`.
 - **Tray click or double-click** opens the flyout. Double-click deliberately does the same as a click. In the icon's menu, Open opens the flyout and Details the window.
 

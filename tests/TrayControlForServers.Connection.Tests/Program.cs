@@ -146,10 +146,15 @@ static async Task Containers()
     Check(changes > 0, "views are told");
     Check(rig.Ssh.Open["a"].Jobs.All(j => !j.Contains("distribution")), "no registry was asked");
 
-    rig.Service.Update("a", server.Host!.Settings, null, null, showDocker: false);
+    rig.Service.Update("a", server.Host!.Settings, null, null, showDocker: false, null);
     Check(server.Docker == null && server.State == ServerState.Online, "hidden for this server, without reconnecting");
-    rig.Service.Update("a", server.Host!.Settings, null, null, showDocker: true);
+    rig.Service.Update("a", server.Host!.Settings, null, null, showDocker: true, null);
     await Until(() => server.Docker != null, "shown again");
+
+    int asked = rig.Ssh.Open["a"].Jobs.Count;
+    rig.Service.Update("a", server.Host!.Settings, null, null, showDocker: true, "/servers");
+    await Until(() => rig.Ssh.Open["a"].Jobs.Skip(asked).Any(j => j.Contains("'/servers'")), "looked into at once, without waiting for the next time");
+    Equal(1, rig.Ssh.Attempts.Count, "attempts: stack folders reconnect nothing");
     rig.Docker = new DockerChoice(false, true);
     rig.Service.SettingsChanged();
     Check(server.Docker == null, "hidden everywhere");
@@ -244,15 +249,15 @@ static async Task Actions()
     int Acts() => rig.Ssh.Open["a"].Jobs.Count(j => j.Contains("@done"));
 
     state = "running";
-    rig.Service.Act("a", DockerAction.OnContainer(DockerVerb.Start, container));
+    rig.Service.Act("a", DockerAction.OnContainer(DockerVerb.Start, container, null));
     Check(server.DockerOperations.Values.Single().IsRunning, "shown at once");
-    rig.Service.Act("a", DockerAction.OnContainer(DockerVerb.Stop, container));
+    rig.Service.Act("a", DockerAction.OnContainer(DockerVerb.Stop, container, null));
     await Until(() => server.DockerOperations.Count == 0, "over");
     Check(server.Docker!.Containers[0].IsRunning, "the list is already new");
     Equal(1, Acts(), "the second one was refused");
 
     result = ["no space left", "@failed"];
-    rig.Service.Act("a", DockerAction.OnContainer(DockerVerb.Restart, container));
+    rig.Service.Act("a", DockerAction.OnContainer(DockerVerb.Restart, container, null));
     await Until(() => server.DockerOperations.Values.Any(o => o.State == OperationState.Failed), "failed");
     Equal("no space left", server.DockerOperations.Values.Single().Messages.Single(), "why");
     rig.Service.CloseResult("a", container.Stack);
@@ -270,7 +275,7 @@ static async Task LostAction()
     rig.Service.Start();
     var server = rig.Service.Find("a")!;
     await Until(() => server.Docker?.Containers.Count == 1, "a list");
-    rig.Service.Act("a", DockerAction.OnContainer(DockerVerb.Restart, server.Docker!.Containers[0]));
+    rig.Service.Act("a", DockerAction.OnContainer(DockerVerb.Restart, server.Docker!.Containers[0], null));
     await Task.Delay(1500);
     Check(server.DockerOperations.Values.Single().IsRunning, "no limit on how long it takes");
     rig.Ssh.Open["a"].End(255, "Connection reset by peer");
@@ -360,7 +365,7 @@ static async Task DoneThenLost()
     rig.Service.Start();
     var server = rig.Service.Find("a")!;
     await Until(() => server.Docker?.Containers.Count == 1, "a list");
-    rig.Service.Act("a", DockerAction.OnContainer(DockerVerb.Restart, server.Docker!.Containers[0]));
+    rig.Service.Act("a", DockerAction.OnContainer(DockerVerb.Restart, server.Docker!.Containers[0], null));
 
     // The next job only starts once the action's answer has been read.
     await Until(() => isOver && !rig.Ssh.Open["a"].Jobs[^1].Contains("@done"), "the list was asked for");
@@ -560,13 +565,13 @@ static async Task EditsKeepList()
     await Until(() => Is(rig, "b", ServerState.Online), "online");
 
     rig.Service.AddNew(new SshHostSettings("new", "n"), null);
-    Check(rig.Service.Update("a", new SshHostSettings("renamed", "1"), null, null, true), "renamed");
+    Check(rig.Service.Update("a", new SshHostSettings("renamed", "1"), null, null, true, null), "renamed");
     rig.Service.Delete("b");
     Equal("renamed,new", rig.Names, "servers");
     Equal("renamed,new", string.Join(',', rig.Added.Select(s => s.Name)), "the saved list");
     Equal("c", string.Join(',', rig.Service.Available.Select(h => h.Alias)), "a deleted one can't be added");
     await Until(() => Is(rig, "renamed", ServerState.Online) && Is(rig, "new", ServerState.Online), "both online");
-    Check(!rig.Service.Update("b", new SshHostSettings("b", "x"), null, null, true), "a deleted server can't be changed");
+    Check(!rig.Service.Update("b", new SshHostSettings("b", "x"), null, null, true, null), "a deleted server can't be changed");
 }
 
 static async Task DisplayNames()
@@ -578,17 +583,17 @@ static async Task DisplayNames()
 
     string config = File.ReadAllText(rig.Store.ConfigPath);
     var settings = rig.Service.Find("a")!.Host!.Settings;
-    Check(rig.Service.Update("a", settings, "Web server", null, true), "saved");
+    Check(rig.Service.Update("a", settings, "Web server", null, true, null), "saved");
     Equal("Web server", rig.Service.Find("a")!.Name, "shown");
     Equal(config, File.ReadAllText(rig.Store.ConfigPath), "the config is left alone");
     Equal(1, rig.Ssh.Attempts.Count, "attempts: a name reconnects nothing");
 
-    Check(rig.Service.Update("a", settings with { Alias = "z" }, "Web server", null, true), "renamed for SSH");
+    Check(rig.Service.Update("a", settings with { Alias = "z" }, "Web server", null, true, null), "renamed for SSH");
     Equal("Web server", rig.Service.Find("z")!.Name, "kept under a new SSH name");
-    rig.Service.Update("z", rig.Service.Find("z")!.Host!.Settings, "Web server", 2500, true);
+    rig.Service.Update("z", rig.Service.Find("z")!.Host!.Settings, "Web server", 2500, true, null);
     Equal(2500, rig.Service.Find("z")!.LinkMegabits, "an entered link speed is kept");
     int attempts = rig.Ssh.Attempts.Count;
-    rig.Service.Update("z", rig.Service.Find("z")!.Host!.Settings, null, null, true);
+    rig.Service.Update("z", rig.Service.Find("z")!.Host!.Settings, null, null, true, null);
     Equal(null, rig.Service.Find("z")!.LinkMegabits, "and cleared");
     Equal(attempts, rig.Ssh.Attempts.Count, "neither reconnects");
     Equal("z", rig.Service.Find("z")!.Name, "cleared");
@@ -617,7 +622,7 @@ static async Task KeepsOrder()
     Check(rig.Added.Any(s => s.Name == "gone"), "one missing from the config stays saved");
 
     rig.Service.AddNew(new SshHostSettings("d", "d.example"), null);
-    rig.Service.Update("c", rig.Service.Find("c")!.Host!.Settings with { Alias = "z" }, null, null, true);
+    rig.Service.Update("c", rig.Service.Find("c")!.Host!.Settings with { Alias = "z" }, null, null, true, null);
     Equal("a,z,b,d", rig.Names, "a new server comes last, a renamed one keeps its place");
 
     rig.Added.Clear();

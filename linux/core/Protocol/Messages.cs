@@ -79,10 +79,10 @@ public sealed record AvailableServer(string Alias, string Address);
 /// <param name="Host">Its entry in the SSH config.</param>
 /// <param name="AsksLinkSpeed">True when the form should have the link speed field.</param>
 /// <param name="KeptNote">What to say about parts of the entry the form can't show, or null.</param>
-public sealed record EditStart(SshHostSettings Host, bool CanEdit, string? DisplayName, int? LinkMegabits, bool AsksLinkSpeed, bool ShowDocker, string? KeptNote);
+public sealed record EditStart(SshHostSettings Host, bool CanEdit, string? DisplayName, int? LinkMegabits, bool AsksLinkSpeed, bool ShowDocker, string? StackFolders, string? KeptNote);
 
 /// <summary>Something the user can have done to a container or stack.</summary>
-/// <param name="Verb">"start", "stop", "restart" or "recreate".</param>
+/// <param name="Verb">"start", "stop", "restart", "recreate", "up", "down" or "remove".</param>
 /// <param name="Confirm">What to ask first, or null to just do it.</param>
 public sealed record ActionItem(string Verb, string Label, bool IsEnabled, Confirmation? Confirm);
 
@@ -111,20 +111,22 @@ public sealed record Card(string Value, string? Level, string Caption, IReadOnly
 public sealed record StorageRow(string Path, int Percent, string PercentText, string Space, bool IsNearlyFull, string Summary);
 
 /// <param name="Message">What to say in place of the stacks, or null.</param>
+/// <param name="Note">What to say above them as well, or null.</param>
 /// <param name="HasFilter">True when there is enough to search and filter.</param>
 /// <param name="LooseOperations">What was done to stacks that aren't there any more.</param>
 /// <param name="CheckedAt">When registries were last asked, in UTC, or null.</param>
 /// <param name="ChecksNote">What to say about that instead, or null.</param>
 /// <param name="CanCheck">True when the user can have them asked now.</param>
 /// <param name="Updates">What can be updated, by stack.</param>
-public sealed record DockerSection(string? Message, bool HasFilter, IReadOnlyList<Operation> LooseOperations, IReadOnlyList<Stack> Stacks,
+public sealed record DockerSection(string? Message, string? Note, bool HasFilter, IReadOnlyList<Operation> LooseOperations, IReadOnlyList<Stack> Stacks,
     bool HasContainers, DateTimeOffset? CheckedAt, string? ChecksNote, bool CanCheck, IReadOnlyList<UpdateGroup> Updates);
 
 /// <param name="Id">The compose project, or empty for the containers without one.</param>
+/// <param name="Folder">Where its compose files are, for a stack that is down; otherwise null.</param>
 /// <param name="Heading">What stands above it when it is the first of its kind, or null.</param>
 /// <param name="Icon">"none", "problem" or "update".</param>
 /// <param name="StartsOpen">Whether it is open until the user says otherwise.</param>
-public sealed record Stack(string Id, string Name, string? Heading, string Icon, string Summary, bool StartsOpen, IReadOnlyList<ActionItem> Actions,
+public sealed record Stack(string Id, string Name, string? Folder, string? Heading, string Icon, string Summary, bool StartsOpen, IReadOnlyList<ActionItem> Actions,
     Operation? Operation, IReadOnlyList<Container> Containers);
 
 public sealed record Container(string Id, string Name, string FullName, string Image, string StateText, bool HasProblem, bool HasUpdate, IReadOnlyList<ActionItem> Actions);

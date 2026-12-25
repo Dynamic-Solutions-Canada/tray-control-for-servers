@@ -24,13 +24,28 @@ public sealed class DockerStatus
     /// </summary>
     private static readonly TimeSpan SettledAfter = TimeSpan.FromMinutes(2);
 
-    private DockerStatus(DockerAccess access, IReadOnlyList<DockerContainer> containers)
+    /// <param name="folders">Where the stacks with containers are, by project.</param>
+    /// <param name="found">The stacks in the user's stack folders, down or not.</param>
+    private DockerStatus(DockerAccess access, IReadOnlyList<DockerContainer> containers, IReadOnlyDictionary<string, string>? folders = null, IReadOnlyList<FoundStack>? found = null)
     {
         Access = access;
         Containers = containers;
-        Stacks = [.. containers.GroupBy(c => c.Stack)
-            .Select(g => new DockerStack(g.Key, [.. g.OrderByDescending(Urgency).ThenBy(c => c.ShortName, StringComparer.OrdinalIgnoreCase)]))
-            .OrderByDescending(s => s.Containers.Max(Urgency))
+        found ??= [];
+
+        // By name, however its folder was reached. One that was started under another name than its folder gives it isn't
+        // kept: "up" there would make a new stack, with volumes of its own.
+        var kept = found.Select(f => f.Name).ToHashSet(StringComparer.Ordinal);
+        var present = containers.GroupBy(c => c.Stack)
+            .Select(g => (g.Key, Folder: folders?.GetValueOrDefault(g.Key) ?? "", Containers: g.OrderByDescending(Urgency).ThenBy(c => c.ShortName, StringComparer.OrdinalIgnoreCase)))
+            .Select(s => new DockerStack(s.Key, [.. s.Containers], s.Folder, kept.Contains(s.Key)))
+            .ToList();
+
+        // By folder and by name: a stack can have been started under another name, or its folder be reached by another path.
+        var down = found.Where(f => !present.Exists(s => s.Folder == f.Folder || s.Name == f.Name))
+            .DistinctBy(f => f.Name)
+            .Select(f => new DockerStack(f.Name, [], f.Folder, IsKept: true));
+        Stacks = [.. present.Concat(down)
+            .OrderByDescending(s => s.Containers.Select(Urgency).DefaultIfEmpty(-1).Max())
             .ThenBy(s => s.Name.Length == 0)
             .ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase)];
     }
@@ -39,8 +54,17 @@ public sealed class DockerStatus
 
     public IReadOnlyList<DockerContainer> Containers { get; }
 
-    /// <summary>The containers by compose project, problems first, then updates.</summary>
+    /// <summary>The containers by compose project, problems first, then updates, and last the stacks that are down.</summary>
     public IReadOnlyList<DockerStack> Stacks { get; }
+
+    /// <summary>The stack a container is in, or null when it is gone.</summary>
+    public DockerStack? StackOf(DockerContainer container) => Stacks.FirstOrDefault(s => s.Name == container.Stack);
+
+    /// <summary>True when there is enough to search and filter.</summary>
+    public bool HasSeveral => Containers.Count > 1 || Stacks.Count > 1;
+
+    /// <summary>The user's stack folders that aren't there or that this account can't look into.</summary>
+    public IReadOnlyList<string> MissingFolders { get; private init; } = [];
 
     public IEnumerable<DockerContainer> Failing => Stacks.SelectMany(s => s.Containers).Where(c => c.Problem != ContainerProblem.None);
 
@@ -72,12 +96,34 @@ public sealed class DockerStatus
         var digestOf = lines.Contains(DockerScript.ImagesUnknown) ? _ => null : remoteDigest;
         var recreatable = lines.Where(l => l.StartsWith("r|", StringComparison.Ordinal)).Select(l => l[2..]).ToHashSet(StringComparer.Ordinal);
         return new DockerStatus(DockerAccess.Available,
-            [.. lines.Select(l => l.Split('|')).Where(f => f is ["c", ..] && f.Length == 14).Select(f => ReadContainer(f, now, images, recreatable, digestOf))]);
+            [.. lines.Select(l => l.Split('|')).Where(f => f is ["c", ..] && f.Length == 14).Select(f => ReadContainer(f, now, images, recreatable, digestOf))],
+            ReadWorkingFolders(lines), FoundStack.Read(lines))
+        {
+            MissingFolders = [.. lines.Where(l => l.StartsWith("x|", StringComparison.Ordinal)).Select(l => l[2..])],
+        };
     }
 
     /// <summary>True when showing the other one would change nothing.</summary>
     public static bool Same(DockerStatus? a, DockerStatus? b) =>
-        ReferenceEquals(a, b) || (a != null && b != null && a.Access == b.Access && a.Containers.SequenceEqual(b.Containers));
+        ReferenceEquals(a, b) || (a != null && b != null && a.Access == b.Access && a.Containers.SequenceEqual(b.Containers)
+            && a.MissingFolders.SequenceEqual(b.MissingFolders)
+            && a.Stacks.Select(s => (s.Name, s.Folder, s.IsKept)).SequenceEqual(b.Stacks.Select(s => (s.Name, s.Folder, s.IsKept))));
+
+    // ── Stacks ──────────────────────────────────────────────────────────
+    /// <summary>The folder each project was last started from.</summary>
+    private static Dictionary<string, string> ReadWorkingFolders(IEnumerable<string> lines)
+    {
+        var folders = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (string line in lines)
+        {
+            if (line.Split('|', 3) is ["w", { Length: > 0 } project, var folder])
+            {
+                folders.TryAdd(project, Value(folder));
+            }
+        }
+
+        return folders;
+    }
 
     // ── Containers ──────────────────────────────────────────────────────
     /// <param name="recreatable">The compose projects whose files can be read.</param>

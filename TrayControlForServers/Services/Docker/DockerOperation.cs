@@ -122,6 +122,13 @@ public sealed class DockerOperation(DockerAction action, bool isBatch = false)
     /// <summary>Warnings, errors, and all that compose writes when it has no structured progress.</summary>
     public IReadOnlyList<string> Messages => _messages;
 
+    /// <summary>
+    /// True when the containers alone don't show how it went: images were pulled, or the compose files use variables
+    /// that are blank here, so what was started may not work as it should.
+    /// </summary>
+    public bool HasMoreToTell => Action.Verb == DockerVerb.Recreate
+        || (Action.Verb == DockerVerb.Up && _messages.Exists(m => m.Contains("variable is not set", StringComparison.Ordinal)));
+
     /// <summary>True when it is about this container, by itself or with its stack.</summary>
     public bool Concerns(DockerContainer container) => Action.Stack == container.Stack && Action.Containers.Any(c => c.Name == container.Name);
 

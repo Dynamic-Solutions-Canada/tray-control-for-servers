@@ -29,7 +29,14 @@ public sealed record StackFilter(string Text, StackShow Show)
         foreach (var stack in stacks)
         {
             var matching = stack.Containers.Where(c => Matches(stack, c)).ToList();
-            if (isBusy(stack.Name) || matching.Count == stack.Containers.Count)
+            if (stack.IsDown)
+            {
+                if (isBusy(stack.Name) || (Show is StackShow.All or StackShow.Stopped && Has(stack.Name)))
+                {
+                    shown.Add(stack);
+                }
+            }
+            else if (isBusy(stack.Name) || matching.Count == stack.Containers.Count)
             {
                 shown.Add(stack);
             }

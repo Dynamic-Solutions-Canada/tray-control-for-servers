@@ -24,7 +24,7 @@ public static partial class DockerScript
 
     /// <summary>
     /// A container, in the order <see cref="DockerStatus.Parse"/> reads. None of these can hold the separator. Its
-    /// stack's compose files follow on a line of their own, for <see cref="FindRecreatable"/>.
+    /// stack's compose files follow on a line of their own, for <see cref="FindRecreatable"/>, and then their folder.
     /// </summary>
     private const string ContainerFormat =
         "c|{{.Image}}|{{.Name}}|{{.State.Status}}|{{.State.ExitCode}}|{{.RestartCount}}|{{.State.StartedAt}}"
@@ -32,7 +32,8 @@ public static partial class DockerScript
         + "|{{if .State.OOMKilled}}o{{end}}{{if .State.Error}}e{{end}}"
         + "|{{index .Config.Labels \"com.docker.compose.project\"}}|{{index .Config.Labels \"com.docker.compose.service\"}}"
         + "|{{index .Config.Labels \"com.docker.compose.oneoff\"}}|{{.Config.Image}}"
-        + "{{println}}f|{{index .Config.Labels \"com.docker.compose.project\"}}|{{index .Config.Labels \"com.docker.compose.project.config_files\"}}";
+        + "{{println}}f|{{index .Config.Labels \"com.docker.compose.project\"}}|{{index .Config.Labels \"com.docker.compose.project.config_files\"}}"
+        + "{{println}}w|{{index .Config.Labels \"com.docker.compose.project\"}}|{{index .Config.Labels \"com.docker.compose.project.working_dir\"}}";
 
     /// <summary>Names each stack whose compose files this account can read, from the "f" lines in $c.</summary>
     private const string FindRecreatable =
@@ -47,17 +48,37 @@ public static partial class DockerScript
         "i|{{.Id}}|{{range $k, $v := .Config}}{{if eq $k \"Labels\"}}{{if $v}}{{index $v \"com.docker.compose.project\"}}{{end}}{{end}}{{end}}"
         + "{{range .RepoDigests}}{{println}}g|{{.}}{{end}}";
 
-    /// <summary>Every container and the images they were made from.</summary>
-    public const string Status =
-        FindDocker + "command -v docker >/dev/null || { echo " + NotInstalled + "; exit; }; " + Docker
+    /// <summary>
+    /// Lists the compose file of each folder inside the user's stack folders ("s"), the first that compose would take,
+    /// and the lines that name a stack ("n"); or a stack folder that can't be looked into ("x"). Reading those
+    /// lines takes two programs per stack folder, however many stacks it holds. Each is listed under a time limit
+    /// first: a share whose server is gone would hold up everything after it, and leave a process behind every time.
+    /// </summary>
+    /// <param name="folders">Those for which <see cref="StackFolders.Problem"/> finds nothing wrong.</param>
+    private static string FindStacks(IReadOnlyList<string> folders) => folders.Count == 0 ? "k() { :; }; "
+        : "l() { if " + ProbeScript.CanLimit + "; then timeout 10 ls \"$1\"; else ls \"$1\"; fi >/dev/null 2>&1; }; "
+            + "k() { for r in " + string.Join(' ', folders.Select(Quote)) + "; do "
+            + "l \"$r/\" && [ -x \"$r\" ] || { echo \"x|$r\"; continue; }; "
+            + "for w in \"$r\"/*/; do for f in compose.yaml compose.yml docker-compose.yml docker-compose.yaml; do "
+            + "[ -r \"$w$f\" ] && { echo \"s|$w$f\"; break; }; done; done; "
+            + "grep -sE '^(name:|COMPOSE_PROJECT_NAME=)' /dev/null \"$r\"/*/compose.y*ml \"$r\"/*/docker-compose.y*ml \"$r\"/*/.env | sed 's/^/n|/'; done; }; ";
+
+    /// <summary>A path as one word of a script. One that starts with ~ is in the account's home folder.</summary>
+    internal static string Quote(string path) => path.StartsWith("~/", StringComparison.Ordinal)
+        ? "\"$HOME\"" + Quote(path[1..])
+        : "'" + path.Replace("'", "'\\''") + "'";
+
+    /// <summary>Every container, the images they were made from, and the stacks in the user's stack folders.</summary>
+    public static string Status(IReadOnlyList<string> stackFolders) => FindStacks(stackFolders)
+        + FindDocker + "command -v docker >/dev/null || { echo " + NotInstalled + "; exit; }; " + Docker
         + "if ! ids=$(d ps -aq --no-trunc 2>&1); then case $ids in *denied*) echo " + NoAccess + ";; *) echo " + NotRunning + ";; esac; exit; fi; "
 
         // A warning in the same output must not be taken for a container.
-        + "ids=$(printf '%s\\n' \"$ids\" | grep '^[0-9a-f]*$'); [ \"$ids\" ] || { echo \"now|$(date +%s)\"; exit; }; "
+        + "ids=$(printf '%s\\n' \"$ids\" | grep '^[0-9a-f]*$'); [ \"$ids\" ] || { echo \"now|$(date +%s)\"; k; exit; }; "
 
         // Containers without a description mean that Docker ran out of time, not that there are none.
         + "c=$(d inspect --type container --format '" + ContainerFormat + "' $ids); [ \"$c\" ] || { echo " + NotRunning + "; exit; }; "
-        + "echo \"now|$(date +%s)\"; printf '%s\\n' \"$c\" | grep '^c|'; " + FindRecreatable
+        + "echo \"now|$(date +%s)\"; printf '%s\\n' \"$c\" | grep '^c|'; printf '%s\\n' \"$c\" | grep '^w|' | sort -u; k; " + FindRecreatable
         + "d image inspect --format '" + ImageFormat + "' $(printf '%s\\n' \"$c\" | grep '^c|' | cut -d'|' -f2 | sort -u); [ $? != 124 ] || echo " + ImagesUnknown;
 
     /// <summary>

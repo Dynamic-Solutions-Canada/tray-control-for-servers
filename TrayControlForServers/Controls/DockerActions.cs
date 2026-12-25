@@ -8,7 +8,7 @@ using TrayControlForServers.Services.Presentation;
 
 namespace TrayControlForServers.Controls;
 
-/// <summary>The menu that starts, stops, restarts and recreates containers and stacks, and the question some of it asks first.</summary>
+/// <summary>The menu that starts, stops, restarts, recreates and removes containers and stacks, and the question some of it asks first.</summary>
 public static class DockerActions
 {
     /// <summary>The menu button of a stack.</summary>
@@ -21,7 +21,7 @@ public static class DockerActions
     /// <param name="act">Carries out what the user picked.</param>
     /// <returns>Null when there is nothing to offer.</returns>
     public static Button? ForContainer(Server server, DockerContainer container, Action<DockerAction> act) =>
-        Build(server, container.Stack, container.FullName, DockerAction.Offered(null, [container]), verb => act(DockerAction.OnContainer(verb, container)), "ContainerMenu_" + container.Name);
+        Build(server, container.Stack, container.FullName, DockerAction.Offered(null, [container]), verb => act(DockerAction.OnContainer(verb, container, server.Docker?.StackOf(container))), "ContainerMenu_" + container.Name);
 
     /// <summary>One action at a time per stack, so its items are unavailable while one runs.</summary>
     private static Button? Build(Server server, string stack, string name, IReadOnlyList<DockerVerb> verbs, Action<DockerVerb> act, string automationId)
@@ -35,7 +35,7 @@ public static class DockerActions
         var items = new List<MenuFlyoutItemBase>();
         foreach (var verb in verbs)
         {
-            if (verb == DockerVerb.Recreate)
+            if (verb is DockerVerb.Recreate or DockerVerb.Down or DockerVerb.Remove)
             {
                 items.Add(new MenuFlyoutSeparator());
             }
@@ -62,7 +62,7 @@ public static class DockerActions
             return false;
         }
 
-        var (title, body, button) = DockerText.Confirmation(action);
+        var (title, body, button) = DockerText.Confirmation(action, canKeep: true);
         return await ConfirmDialog.ConfirmAsync(window, title, body, button);
     }
 }

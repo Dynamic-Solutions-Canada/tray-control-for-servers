@@ -156,6 +156,8 @@ class _ServerForm(QWidget):
         self._docker = QCheckBox(t("settings.docker"))
         self._docker.setChecked(edit["showDocker"] if edit else True)
 
+        self._stack_folders = self._field((edit or {}).get("stackFolders"), "editor.stack-folders-hint")
+
         form = column(spacing=10)
         form.addWidget(self.error)
         form.addLayout(_labelled("editor.display-name", self._display_name))
@@ -172,6 +174,7 @@ class _ServerForm(QWidget):
         # Only once the server is in the list, and while Settings shows containers at all.
         if edit and core.settings["showDocker"]:
             form.addWidget(self._docker)
+            form.addLayout(_labelled("editor.stack-folders", self._stack_folders))
         if edit and edit["keptNote"]:
             form.addWidget(label(edit["keptNote"], "caption", wraps=True))
         self.setLayout(form)
@@ -219,6 +222,7 @@ class _ServerForm(QWidget):
             "jump": self._jump.currentData(),
             "linkSpeed": self.link_speed.text().strip(),
             "showDocker": self._docker.isChecked(),
+            "stackFolders": self._stack_folders.text().strip(),
         }
 
     def focus_first(self) -> None:

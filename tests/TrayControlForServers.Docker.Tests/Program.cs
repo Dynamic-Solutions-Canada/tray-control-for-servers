@@ -5,11 +5,11 @@ using TrayControlForServers.Services.Docker;
 using TrayControlForServers.Services.Metrics;
 using static TrayControlForServers.Tests.Harness;
 
-if (args is ["--dump"])
+if (args is ["--dump", .. var folders])
 {
     // What the app sends, for trying it on a machine with a real Docker.
     Console.WriteLine(ProbeScript.Command);
-    Console.WriteLine(ProbeScript.Job(1, DockerScript.Status));
+    Console.WriteLine(ProbeScript.Job(1, DockerScript.Status(StackFolders.Split(folders.FirstOrDefault()))));
     Console.WriteLine(ProbeScript.Job(2, DockerScript.RemoteDigest("mariadb:latest")));
     return 0;
 }
@@ -20,7 +20,7 @@ if (args is ["--dump-action", var verb, var project, .. var one])
     static DockerContainer Target(string project, string service) =>
         new($"{project}-{service}-1", project, service, "", "running", "", 0, 0, ContainerProblem.None, false, true);
     DockerContainer[] targets = one.Length == 0 ? [Target(project, "")] : [.. one.Select(service => Target(project, service))];
-    Console.WriteLine(ProbeScript.Job(1, DockerActionScript.For(new DockerAction(Enum.Parse<DockerVerb>(verb), project, targets, one.Length == 0))));
+    Console.WriteLine(ProbeScript.Job(1, DockerActionScript.For(new DockerAction(Enum.Parse<DockerVerb>(verb), project, targets, one.Length == 0, Directory.GetCurrentDirectory()))));
     return 0;
 }
 
@@ -33,6 +33,8 @@ return Run(
     ("what the user stopped, finished jobs and old one-time runs are not", Sync(NotProblems)),
     ("stacks come problems first, then updates, then by name", Sync(Order)),
     ("stacks are found by stack, container and image, filtered, and sorted", Sync(Filters)),
+    ("a stack that is down is found in the user's stack folders, once and under compose's name", Sync(DownStacks)),
+    ("stack folders are full paths, separated by commas", Sync(FolderNames)),
     ("an update is another build than the container runs, even after a pull", Sync(Updates)),
     ("only tagged images with ordinary names are checked", Sync(Checkable)),
     ("an image is checked once a day, and a failed check keeps the last answer", Sync(Daily)),
@@ -133,6 +135,45 @@ static void Filters()
     Check(search.IsInside(stacks[0]) && !new StackFilter("bet", StackShow.All).IsInside(stacks[0]) && !StackFilter.None.IsInside(stacks[0]), "opened for a match inside");
 }
 
+static void DownStacks()
+{
+    string[] found = ["w|site|/servers/site", "w|media|/servers/films", "s|/servers/site/compose.yaml", "s|/servers/films/compose.yml", "s|/servers/My Shop/compose.yaml",
+        "s|/servers/a/docker-compose.yml", "s|/servers/b/compose.yaml", "s|/servers/c/compose.yaml", "s|/other/c/compose.yaml", "s|/servers/%/compose.yaml",
+        "n|/servers/a/docker-compose.yml:name: \"alpha\"  # its name", "n|/servers/a/compose.yml:name: unused", "n|/servers/b/compose.yaml:name: ${NAME}",
+        "n|/servers/c/compose.yaml:name: lost", "n|/servers/c/.env:COMPOSE_PROJECT_NAME=gamma"];
+    var status = Parse([Line("web"), Line("tv", stack: "media"), Line("tool", stack: ""), .. found]);
+    Equal("media site  alpha b c gamma myshop", string.Join(' ', status.Stacks.Select(s => s.Name)), "names, those that are down last");
+    Equal("alpha b c gamma myshop", string.Join(' ', status.Stacks.Where(s => s.IsDown).Select(s => s.Name)), "down");
+    Equal("/servers/My Shop", status.Stacks[^1].Folder, "its folder");
+    Check(status.Stacks[0] is { IsKept: false, Folder: "/servers/films" }, "a stack that runs under another name than its folder's isn't down as well, nor promised to come back as it was");
+    Check(status.Stacks[1].IsKept, "one that does is kept");
+    Check(Parse([Line("web"), "w|site|/mnt/data/servers/site", "s|/servers/site/compose.yaml"]).Stacks.Single().IsKept, "also when its folder was reached by another path");
+    Equal(StackStatus.Down, status.Stacks[^1].Status, "its status");
+    Equal("Up", string.Join(',', DockerAction.Offered(status.Stacks[^1], [])), "offered");
+    Equal(0, status.Failing.Count() + status.Updates, "nothing about it needs the user");
+    Check(!Parse(Line("web"), "w|site|/srv/site").Stacks[0].IsKept, "one outside the stack folders isn't kept");
+
+    string Shown(string text, StackShow show) => string.Join(' ', new StackFilter(text, show).Apply(status.Stacks, StackSort.Name, _ => false).Select(s => s.Name));
+    Equal("gamma", Shown("gam", StackShow.All), "found by name");
+    Equal("alpha b c gamma myshop", Shown("", StackShow.Stopped), "stopped includes down");
+    Equal("", Shown("", StackShow.Updates), "but has no updates");
+
+    var empty = Parse(["s|/servers/a/compose.yaml", "x|/nowhere"]);
+    Equal(("a", "/nowhere"), (empty.Stacks.Single().Name, empty.MissingFolders.Single()), "without any container");
+    Check(!DockerStatus.Same(empty, Parse("x|/nowhere")) && !DockerStatus.Same(empty, Parse("s|/servers/a/compose.yaml")), "a change shows");
+    Check(DockerStatus.Same(empty, Parse(["s|/servers/a/compose.yaml", "x|/nowhere"])), "no change");
+
+    var last = DockerAction.OnContainer(DockerVerb.Remove, status.Stacks[0].Containers[0], status.Stacks[0]);
+    Check(last is { EmptiesStack: true, Folder: "/servers/films", NeedsConfirmation: true }, "removing a stack's only container takes the stack down");
+}
+
+static void FolderNames()
+{
+    Equal("/servers|~/my stacks", string.Join('|', StackFolders.Split(" /servers/, ~/my stacks ,,/servers")), "split");
+    Equal(null, StackFolders.Problem(null) ?? StackFolders.Problem("") ?? StackFolders.Problem("/servers, ~/it's"), "accepted");
+    Check(new[] { "servers", "/", "~", "~user/x", "/a\nb", "/a, b" }.All(f => StackFolders.Problem(f) != null), "refused");
+}
+
 static void Updates()
 {
     static bool HasUpdate(string? remote, params string[] images) =>
@@ -204,16 +245,16 @@ static void Offers()
         return string.Join(',', DockerAction.Offered(stack.Name.Length > 0 ? stack : null, stack.Containers));
     }
 
-    Equal("Stop,Restart,Recreate", Of(Line(), "r|site"), "running");
-    Equal("Start,Recreate", Of(Line(state: "exited"), "r|site"), "stopped");
-    Equal("Start,Stop,Restart,Recreate", Of(Line("a"), Line("b", state: "exited"), "r|site"), "some of both");
-    Equal("Stop,Restart", Of(Line(state: "restarting"), "r|other"), "between attempts, without its compose files");
-    Equal("Stop,Restart", Of(Line(stack: "")), "made with docker run");
-    Equal("Stop,Restart", Of(Line(oneOff: "True"), "r|site"), "a one-time run is never made again");
+    Equal("Stop,Restart,Recreate,Down", Of(Line(), "r|site"), "running");
+    Equal("Start,Recreate,Down", Of(Line(state: "exited"), "r|site"), "stopped");
+    Equal("Start,Stop,Restart,Recreate,Down", Of(Line("a"), Line("b", state: "exited"), "r|site"), "some of both");
+    Equal("Stop,Restart,Down", Of(Line(state: "restarting"), "r|other"), "between attempts, without its compose files");
+    Equal("Stop,Restart,Remove", Of(Line(stack: "")), "made with docker run");
+    Equal("Stop,Restart,Down", Of(Line(oneOff: "True"), "r|site"), "a one-time run is never made again");
     Equal("", Of(Line("a;reboot")), "an unusual container name");
     Equal("", Of(Line(stack: "a$(reboot)")), "an unusual stack name");
     var odd = Parse(Line(stack: "a b"), "r|a b").Containers;
-    Equal("Stop,Restart", string.Join(',', DockerAction.Offered(null, odd)), "one container of an unusual stack");
+    Equal("Stop,Restart,Remove", string.Join(',', DockerAction.Offered(null, odd)), "one container of an unusual stack");
 }
 
 static void SeveralUpdates()
@@ -313,13 +354,17 @@ static async Task RealActions()
               'compose pull --help') echo --ignore-buildable;;
               ps\ -aq*) echo c1; echo c2;;
               ps\ -q*) echo c1;;
-              *'container gone') exit 1;;
+              *'container gone'|*'container auto') exit 1;;
               inspect*NetworkMode*) if [ -e '{{folder}}/cut-off' ]; then echo 'container:gone app'; else echo 'container:there app'; fi; echo 'bridge web';;
               ps\ -a*) echo 'web 111';;
               inspect*) case "$5" in *working_dir*) echo '{{folder}}';; *config_files*) echo '{{file}},{{other}}';; esac;;
               *'config -q') [ ! -e '{{folder}}/unset' ] || echo 'The "X" variable is not set.' >&2;;
               *'config --hash *') cat '{{folder}}/hash';;
               *pull*) echo pulled; [ ! -e '{{folder}}/offline' ];;
+              'stop there'|'stop held'|'stop auto') echo c1;;
+              'rm there') echo there;;
+              'rm held') echo 'it is held' >&2; exit 1;;
+              'rm auto') echo 'already in progress' >&2; exit 1;;
               stop*) echo c1; echo 'no such container' >&2; exit 1;;
               *) echo "ran in $PWD";;
             esac
@@ -330,6 +375,11 @@ static async Task RealActions()
             File.Delete(log);
             var container = Parse(Line("web-1", stack: "site"), "r|site").Containers[0] with { Service = "web" };
             var action = new DockerAction(verb, "site", services.Length == 0 ? [container] : [.. services.Select(s => container with { Service = s })], wholeStack);
+            return await RunScript(action);
+        }
+
+        async Task<string> RunScript(DockerAction action)
+        {
             var start = new ProcessStartInfo("/bin/sh") { ArgumentList = { "-c", ProbeScript.Job(1, DockerActionScript.For(action)) }, RedirectStandardOutput = true };
             start.Environment["PATH"] = folder + ":" + Environment.GetEnvironmentVariable("PATH");
             using var process = Process.Start(start)!;
@@ -373,10 +423,33 @@ static async Task RealActions()
         Mark("hash", "web 111\n");
         Check((await Act(DockerVerb.Recreate, true)).EndsWith("@done"), "a variable that never was set");
 
+        async Task<string> Take(DockerVerb verb, string name, string where = "")
+        {
+            File.Delete(log);
+            var container = Parse(Line(name, stack: "site")).Containers[0];
+            return await RunScript(new DockerAction(verb, "site", [container], verb != DockerVerb.Remove, where));
+        }
+
+        Equal("@done", await Take(DockerVerb.Remove, "there"), "removed");
+        Equal("stop there|rm there", string.Join('|', Asked()), "stopped first, and nothing said about volumes");
+        Equal("it is held|@failed", await Take(DockerVerb.Remove, "held"), "why it couldn't be removed");
+        Equal("@done", await Take(DockerVerb.Remove, "auto"), "one that Docker removes by itself");
+        Equal("no such container|@failed", await Take(DockerVerb.Remove, "web-1"), "one that couldn't be stopped");
+        Check(!Asked().Any(l => l.StartsWith("rm")), "isn't removed");
+
+        Equal("ran in /|@done", await Take(DockerVerb.Down, "there"), "down, away from any compose file");
+        Equal("compose --progress json -p site down --remove-orphans", Asked()[^1], "without the option that deletes volumes");
+        string place = Path.Combine(folder, "it's $HOME, café");
+        Directory.CreateDirectory(place);
+        Equal($"ran in {place}|@done", await Take(DockerVerb.Up, "there", place), "up, in its folder");
+        Equal("compose --progress json up -d", Asked()[^1], "a plain up");
+        Equal("@no-files", await Take(DockerVerb.Up, "there", folder + "/gone"), "up without its folder");
+
         File.Delete(other);
         Equal("@no-files", await Act(DockerVerb.Recreate, true), "a file is gone");
         Mark("no-compose");
         Equal("@no-compose", await Act(DockerVerb.Recreate, true), "no compose");
+        Equal("@no-compose", await Take(DockerVerb.Down, "there"), "down without compose");
         Equal("@done", (await Act(DockerVerb.Start, true)).Split('|')[^1], "a stack without compose");
         Equal("start web-1", Asked()[^1], "Docker itself is asked");
     }
@@ -471,22 +544,43 @@ static async Task RealScripts()
             }
 
             Equal("two  spaces * \\n $HOME", (await Job(1, "printf '%s\\n' 'two  spaces * \\n $HOME'")).Single(), shell + " passes a script on unchanged");
-            var status = DockerStatus.Parse(await Job(2, DockerScript.Status), _ => New)!;
+            var status = DockerStatus.Parse(await Job(2, DockerScript.Status([])), _ => New)!;
             Check(status.Containers is [{ Name: "web*  1", HasUpdate: true, CanRecreate: true }], shell + " lists the container");
+
+            // Stack folders: every name of a compose file, one that has two, one without any, and a folder that isn't there.
+            string servers = Path.Combine(folder, "my servers");
+            foreach (string file in new[] { "a/compose.yaml", "a/docker-compose.yml", "b/docker-compose.yaml", "c/compose.yml", "d/notes.txt", "with space/docker-compose.yml" })
+            {
+                Directory.CreateDirectory(Path.Combine(servers, Path.GetDirectoryName(file)!));
+                File.WriteAllText(Path.Combine(servers, file), file.StartsWith("b") ? "services: {}\nname: beta\n" : "services:\n  name: x\n");
+            }
+
+            File.WriteAllText(Path.Combine(servers, "c/.env"), "SECRET=1\nCOMPOSE_PROJECT_NAME=gamma\n");
+            var looked = await Job(11, DockerScript.Status([servers, folder + "/nowhere"]));
+            Check(!looked.Any(l => l.Contains("SECRET")), shell + " takes nothing else from a stack's files");
+            status = DockerStatus.Parse(looked, _ => New)!;
+            Equal("site a beta gamma withspace", string.Join(' ', status.Stacks.Select(s => s.Name)), shell + " finds the stacks that are down");
+            Equal(folder + "/nowhere", status.MissingFolders.Single(), shell + " says which folder isn't there");
+            looked = await Job(13, "timeout() { shift; case $1 in ls) return 124;; *) \"$@\";; esac; }; " + DockerScript.Status([servers]));
+            status = DockerStatus.Parse(looked, _ => New)!;
+            Check(status.Containers.Count == 1 && status.MissingFolders.Single() == servers, shell + " goes on without a folder that doesn't answer");
+            looked = await Job(12, "docker() { :; }; timeout() { shift; \"$@\"; }; " + DockerScript.Status([servers]));
+            Equal(4, DockerStatus.Parse(looked, _ => New)!.Stacks.Count, shell + " finds them on a server without any container");
+
             Equal(New, (await Job(3, DockerScript.RemoteDigest("nginx:1"))).Single(), shell + " asks the engine");
             Equal(New, (await Job(4, DockerScript.RemoteDigest("ghcr.io/x"))).Single(), shell + " asks buildx for a private registry");
             Equal("", (await Job(5, DockerScript.RemoteDigest("private/x"))).Single(), shell + " has no answer for a private Docker Hub image");
 
             // Docker that takes too long, and a BusyBox whose timeout wants "-t" before the seconds.
             const string OldTimeout = "timeout() { echo \"$1: not found\" >&2; return 127; }; ";
-            Check(DockerStatus.Parse(await Job(8, OldTimeout + DockerScript.Status), _ => New)!.Containers.Count == 1, shell + " does without a timeout it can't use");
-            status = DockerStatus.Parse(await Job(9, "timeout() { shift; case $* in *image*) return 124;; *) \"$@\";; esac; }; " + DockerScript.Status), _ => New)!;
+            Check(DockerStatus.Parse(await Job(8, OldTimeout + DockerScript.Status([])), _ => New)!.Containers.Count == 1, shell + " does without a timeout it can't use");
+            status = DockerStatus.Parse(await Job(9, "timeout() { shift; case $* in *image*) return 124;; *) \"$@\";; esac; }; " + DockerScript.Status([])), _ => New)!;
             Check(status.Containers is [{ HasUpdate: false }], shell + " claims no updates when Docker is too slow to describe the images");
-            Equal("down", (await Job(10, "timeout() { shift; case $* in *--type*) return 124;; *) \"$@\";; esac; }; " + DockerScript.Status)).Single(), shell + " tells a slow Docker from an empty one");
+            Equal("down", (await Job(10, "timeout() { shift; case $* in *--type*) return 124;; *) \"$@\";; esac; }; " + DockerScript.Status([]))).Single(), shell + " tells a slow Docker from an empty one");
 
             Program("docker", "echo 'permission denied while trying to connect' >&2; exit 1", "docker-denied");
-            Equal("denied", (await Job(6, "docker() { docker-denied; }; timeout() { shift; \"$@\"; }; " + DockerScript.Status)).Single(), shell + " without access");
-            Equal("none", (await Job(7, "command() { return 1; }; " + DockerScript.Status)).Single(), shell + " without Docker");
+            Equal("denied", (await Job(6, "docker() { docker-denied; }; timeout() { shift; \"$@\"; }; " + DockerScript.Status([]))).Single(), shell + " without access");
+            Equal("none", (await Job(7, "command() { return 1; }; " + DockerScript.Status([]))).Single(), shell + " without Docker");
 
             process.StandardInput.Close();
             await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5));

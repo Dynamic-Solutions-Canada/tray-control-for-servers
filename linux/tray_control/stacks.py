@@ -154,8 +154,9 @@ class DockerStacks(QWidget):
         docker = self._page["docker"]
         for operation in docker["looseOperations"]:
             self._layout.addWidget(self._operation(operation))
-        if docker["message"]:
-            self._layout.addWidget(card(row(label(docker["message"], is_quiet=True, wraps=True), margins=(14, 12, 14, 12))))
+        for message in (docker["note"], docker["message"]):
+            if message:
+                self._layout.addWidget(card(row(label(message, is_quiet=True, wraps=True), margins=(14, 12, 14, 12))))
         for stack in docker["stacks"]:
             if stack["heading"]:
                 heading = label(stack["heading"], "caption")
@@ -174,6 +175,8 @@ class DockerStacks(QWidget):
         header = Clickable(f"{stack['name']}, {stack['summary']}")
         header.clicked.connect(lambda: self._toggle(stack))
         line = row(spacing=8, margins=(16, 9, 14, 9))
+        line.addWidget(IconWidget("stack"))
+        line.addSpacing(4)
         line.addWidget(ElidedLabel(stack["name"], "strong"), 1)
         if stack["icon"] != "none":
             line.addWidget(IconWidget(stack["icon"], 14))
@@ -188,6 +191,8 @@ class DockerStacks(QWidget):
             content.addWidget(_Line())
             if stack["operation"]:
                 rows.addWidget(self._operation(stack["operation"]))
+            if stack["folder"]:
+                rows.addWidget(ElidedLabel(stack["folder"], "caption"))
             for container in stack["containers"]:
                 rows.addWidget(self._container(container, stack["id"]))
             content.addLayout(rows)
@@ -198,7 +203,7 @@ class DockerStacks(QWidget):
         self._build()
 
     def _container(self, container: dict, stack: str) -> QWidget:
-        """Its name over its image, what it is doing, its log, and what can be done to it."""
+        """Its icon, its name over its image, what it is doing, its log, and what can be done to it."""
         names = QWidget()
         names.setLayout(column(ElidedLabel(container["name"]), ElidedLabel(container["image"], "caption")))
         states = QWidget()
@@ -210,6 +215,8 @@ class DockerStacks(QWidget):
         for part in (names, states):
             part.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         line = row(spacing=0)
+        line.addWidget(IconWidget("container"))
+        line.addSpacing(12)
         line.addWidget(names, 3)
         line.addSpacing(12)
         line.addWidget(states, 2)

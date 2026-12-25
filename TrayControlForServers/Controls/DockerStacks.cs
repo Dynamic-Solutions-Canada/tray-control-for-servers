@@ -73,6 +73,11 @@ public sealed class DockerStacks(Panel panel, Func<StackFilter> filter, Func<Sta
             panel.Children.Add(BuildOperation(server, stack)!);
         }
 
+        if (DockerText.MissingFolders(docker) is { } missing)
+        {
+            ShowMessage(missing);
+        }
+
         string? message = docker.Access switch
         {
             DockerAccess.Denied => "docker.no-access",
@@ -81,7 +86,7 @@ public sealed class DockerStacks(Panel panel, Func<StackFilter> filter, Func<Sta
         };
         if (message != null)
         {
-            ShowMessage(message);
+            ShowMessage(UiText.Get(message));
             return;
         }
 
@@ -108,32 +113,25 @@ public sealed class DockerStacks(Panel panel, Func<StackFilter> filter, Func<Sta
 
         if (stacks.Count == 0)
         {
-            ShowMessage("stacks.no-match");
+            ShowMessage(UiText.Get("stacks.no-match"));
         }
     }
 
     /// <summary>What the stacks under it have in common, and how many there are.</summary>
     private static TextBlock BuildHeading(StackStatus status, int count, bool isFirst)
     {
-        string text = UiText.Get(status switch
-        {
-            StackStatus.Failing => "stacks.show-failing",
-            StackStatus.Updates => "stacks.show-updates",
-            StackStatus.Healthy => "stacks.healthy",
-            _ => "stacks.show-stopped",
-        });
-        var heading = Caption($"{text}  ·  {count}");
+        var heading = Caption($"{DockerText.StatusName(status)}  ·  {count}");
         heading.Margin = new Thickness(2, isFirst ? 4 : 10, 0, 2);
         AutomationProperties.SetHeadingLevel(heading, Microsoft.UI.Xaml.Automation.Peers.AutomationHeadingLevel.Level3);
         return heading;
     }
 
-    private void ShowMessage(string key) => panel.Children.Add(new Border
+    private void ShowMessage(string text) => panel.Children.Add(new Border
     {
         Style = ServerVisuals.Style("CardBorderStyle"),
         Child = new TextBlock
         {
-            Text = UiText.Get(key),
+            Text = text,
             TextWrapping = TextWrapping.Wrap,
             Foreground = ServerVisuals.Brush("TextFillColorSecondaryBrush"),
         },
@@ -162,8 +160,7 @@ public sealed class DockerStacks(Panel panel, Func<StackFilter> filter, Func<Sta
         bool needsUser = summary.Length > 0;
         if (!needsUser)
         {
-            int running = stack.Containers.Count(c => c.IsRunning);
-            summary = running > 0 ? UiText.Plural("docker.running-count", running) : UiText.Get("docker.stopped");
+            summary = DockerText.QuietSummary(stack);
         }
 
         if (underWay != null)
@@ -171,18 +168,19 @@ public sealed class DockerStacks(Panel panel, Func<StackFilter> filter, Func<Sta
             summary = DockerText.OperationText(underWay);   // the stack may be closed
         }
 
-        var header = Columns(new GridLength(1, GridUnitType.Star), GridLength.Auto, GridLength.Auto);
-        Add(header, new TextBlock { Text = name, Style = ServerVisuals.Style("BodyStrongTextBlockStyle"), TextTrimming = TextTrimming.CharacterEllipsis }, 0);
+        var header = Columns(GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto, GridLength.Auto);
+        Add(header, DockerVisuals.StackIcon(), 0);
+        Add(header, new TextBlock { Text = name, Style = ServerVisuals.Style("BodyStrongTextBlockStyle"), TextTrimming = TextTrimming.CharacterEllipsis }, 1);
         var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { Caption(summary) } };
         if (needsUser && underWay == null)
         {
             right.Children.Insert(0, AttentionVisuals.Icon(stack.Failing > 0, 14));
         }
 
-        Add(header, right, 1);
+        Add(header, right, 2);
         if (DockerActions.ForStack(server, stack, Act) is { } menu)
         {
-            Add(header, menu, 2);
+            Add(header, menu, 3);
         }
 
         var rows = new StackPanel { Spacing = 8 };
@@ -190,6 +188,11 @@ public sealed class DockerStacks(Panel panel, Func<StackFilter> filter, Func<Sta
         if (operation != null)
         {
             rows.Children.Add(operation);
+        }
+
+        if (stack.IsDown)
+        {
+            rows.Children.Add(Caption(stack.Folder));
         }
 
         foreach (var container in stack.Containers)
@@ -221,14 +224,15 @@ public sealed class DockerStacks(Panel panel, Func<StackFilter> filter, Func<Sta
         act(action);
     }
 
-    /// <summary>One container: its name over its image, what it is doing, its log, and what can be done to it.</summary>
+    /// <summary>One container: its icon, its name over its image, what it is doing, its log, and what can be done to it.</summary>
     private Grid BuildContainer(Server server, DockerContainer container)
     {
-        var row = Columns(new GridLength(3, GridUnitType.Star), new GridLength(2, GridUnitType.Star), GridLength.Auto);
+        var row = Columns(GridLength.Auto, new GridLength(3, GridUnitType.Star), new GridLength(2, GridUnitType.Star), GridLength.Auto);
+        Add(row, DockerVisuals.ContainerIcon(), 0);
         Add(row, new StackPanel
         {
             Children = { new TextBlock { Text = container.ShortName, TextTrimming = TextTrimming.CharacterEllipsis }, Caption(container.Image) },
-        }, 0);
+        }, 1);
 
         var states = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
         states.Children.Add(StateLine(DockerText.StateText(container), container.Problem != ContainerProblem.None ? AttentionVisuals.Icon(isProblem: true, 12) : null));
@@ -237,14 +241,14 @@ public sealed class DockerStacks(Panel panel, Func<StackFilter> filter, Func<Sta
             states.Children.Add(StateLine(UiText.Get("docker.update-available"), AttentionVisuals.Icon(isProblem: false, 12)));
         }
 
-        Add(row, states, 1);
+        Add(row, states, 2);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Children = { DockerVisuals.LogsButton(server, container, null) } };
         if (DockerActions.ForContainer(server, container, Act) is { } menu)
         {
             buttons.Children.Add(menu);
         }
 
-        Add(row, buttons, 2);
+        Add(row, buttons, 3);
         return row;
     }
 

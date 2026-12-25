@@ -68,7 +68,7 @@ internal sealed partial class SshProcess : ISshChannel
     {
         try
         {
-            await _input.WriteAsync(Encoding.ASCII.GetBytes(line + "\n"), cancel).ConfigureAwait(false);
+            await _input.WriteAsync(Encoding.UTF8.GetBytes(line + "\n"), cancel).ConfigureAwait(false);
         }
         catch (Exception e) when (e is IOException or ObjectDisposedException)
         {

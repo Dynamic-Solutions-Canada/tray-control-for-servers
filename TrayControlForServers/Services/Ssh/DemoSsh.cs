@@ -18,6 +18,9 @@ public sealed record DemoServer(string? Os, int Cores, double MemoryGb, double C
     /// <summary>Its containers, or null for a server without Docker.</summary>
     public IReadOnlyList<DemoContainer>? Containers { get; init; }
 
+    /// <summary>Where its stacks are, for the app to find once the user enters that; null for nowhere.</summary>
+    public string? StackFolder { get; init; }
+
     public IReadOnlyList<DemoPartition> Partitions { get; init; } = [];
 
     /// <summary>What ssh would write for a server that can't be reached.</summary>
@@ -67,6 +70,9 @@ public sealed partial class DemoSshLauncher(DemoFixture fixture) : ISshLauncher
         /// <summary>The containers that were started or stopped, and whether they run now.</summary>
         private readonly Dictionary<string, bool> _runs = [];
 
+        /// <summary>The containers that were removed. One of a stack comes back when that is started from its folder.</summary>
+        private readonly HashSet<string> _removed = [];
+
         private double _seconds, _busy, _diskBusy, _read, _written, _received, _sent;
 
         public DemoChannel(DemoServer? server, string alias)
@@ -93,6 +99,7 @@ public sealed partial class DemoSshLauncher(DemoFixture fixture) : ISshLauncher
             {
                 string job = line[line.LastIndexOf(ProbeScript.JobMark, StringComparison.Ordinal)..^1];
                 StartOrStop(line);
+                RemoveOrBringBack(line);
                 foreach (string progress in ActionProgress(line))
                 {
                     _action.Enqueue($"{job} {progress}");
@@ -144,6 +151,23 @@ public sealed partial class DemoSshLauncher(DemoFixture fixture) : ISshLauncher
                 foreach (string name in action.Groups["names"].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries))
                 {
                     _runs[name] = action.Groups["verb"].Value != "stop";
+                }
+            }
+        }
+
+        /// <summary>The same for what takes containers away, and for a stack that is started from its folder.</summary>
+        private void RemoveOrBringBack(string job)
+        {
+            foreach (var container in _server.Containers ?? [])
+            {
+                if (job.Contains($"docker rm {container.Name} ") || (container.Stack.Length > 0 && job.Contains($"-p {container.Stack} down ")))
+                {
+                    _removed.Add(container.Name);
+                }
+                else if (job.Contains($"cd '{_server.StackFolder}/{container.Stack}' "))
+                {
+                    _removed.Remove(container.Name);
+                    _runs[container.Name] = true;
                 }
             }
         }
@@ -230,12 +254,16 @@ public sealed partial class DemoSshLauncher(DemoFixture fixture) : ISshLauncher
                 return ["sha256:" + (asked.HasUpdate ? "newer" : asked.Image)];
             }
 
+            var present = containers.Where(c => !_removed.Contains(c.Name)).ToList();
+            var stacks = containers.Select(c => c.Stack).Where(s => s.Length > 0).Distinct();
             return
             [
                 "now|1000000",
-                .. containers.Select(Describe),
-                .. containers.Select(c => $"r|{c.Stack}").Distinct(),
-                .. containers.SelectMany(c => new[] { $"i|{ImageId(c)}|", $"g|{c.Image}@sha256:{(_updated.Contains(c.Name) ? "newer" : c.Image)}" }),
+                .. present.Select(Describe),
+                .. _server.StackFolder == null ? [] : stacks.Select(s => $"w|{s}|{_server.StackFolder}/{s}"),
+                .. _server.StackFolder == null || !job.Contains($"'{_server.StackFolder}'") ? [] : stacks.Select(s => $"s|{_server.StackFolder}/{s}/compose.yaml"),
+                .. present.Select(c => $"r|{c.Stack}").Distinct(),
+                .. present.SelectMany(c => new[] { $"i|{ImageId(c)}|", $"g|{c.Image}@sha256:{(_updated.Contains(c.Name) ? "newer" : c.Image)}" }),
             ];
         }
 

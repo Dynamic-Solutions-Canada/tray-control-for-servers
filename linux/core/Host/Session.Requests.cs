@@ -108,10 +108,16 @@ public sealed partial class Session
             return problem;
         }
 
+        string? folders = request.TextOrNull("stackFolders");
+        if (StackFolders.Problem(folders) is { } key)
+        {
+            return UiText.Get(key);
+        }
+
         // An entry the user left alone isn't checked: ssh may accept what this form wouldn't.
         var host = entry.CanEdit ? request.Host() : entry.Settings;
         return (host == entry.Settings ? null : Problem(host, _service.ConfigNames.Where(name => name != alias)))
-            ?? Write(() => _service.Update(alias, host, request.TextOrNull("displayName"), megabits, request.Flag("showDocker") ?? true));
+            ?? Write(() => _service.Update(alias, host, request.TextOrNull("displayName"), megabits, request.Flag("showDocker") ?? true, folders));
     }
 
     private static string? LinkSpeed(Request request, out int? megabits)
@@ -150,7 +156,7 @@ public sealed partial class Session
     }
 
     // ── Containers ──────────────────────────────────────────────────────
-    /// <summary>Start, stop, restart or recreate a container or, without one named, a whole stack. The interface has asked first where needed.</summary>
+    /// <summary>Start, stop, recreate or remove a container or, without one named, a whole stack. The interface has asked first where needed.</summary>
     private void Act(Request request)
     {
         var verb = Enum.Parse<DockerVerb>(request.Text("verb"), ignoreCase: true);
@@ -164,7 +170,7 @@ public sealed partial class Session
         {
             if (docker.Containers.FirstOrDefault(c => c.Name == name) is { } container && DockerAction.Offered(null, [container]).Contains(verb))
             {
-                _service.Act(server.Alias, DockerAction.OnContainer(verb, container));
+                _service.Act(server.Alias, DockerAction.OnContainer(verb, container, docker.StackOf(container)));
             }
         }
         else if (docker.Stacks.FirstOrDefault(s => s.Name == request.Text("stack")) is { } stack && DockerAction.Offered(stack, stack.Containers).Contains(verb))
