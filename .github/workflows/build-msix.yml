@@ -136,7 +136,7 @@ jobs:
             echo ""
             echo "## Get it"
             echo ""
-            echo "**Windows:** get Tray Control for Servers from the [Microsoft Store](https://apps.microsoft.com/detail/9NCH8BGX7TRD). It installs and stays up to date automatically."
+            echo "**Windows:** get Tray Control for Servers from the [Microsoft Store](https://apps.microsoft.com/detail/9NCH8BGX7TRD). The first version is still being certified there, so this one is for Linux only."
             echo ""
             echo "**Linux:** download \`TrayControlForServers-${VERSION}-linux-x64.AppImage\` below, make it executable and run it (Debian 12, Ubuntu 24.04 or newer, on a 64-bit Intel or AMD processor). \`SHA256SUMS\` lists its checksum."
             echo ""

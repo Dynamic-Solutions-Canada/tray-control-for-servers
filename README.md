@@ -18,7 +18,7 @@
   <img src="store-assets/microsoft/screenshots/en-US/03-server-dark.png" alt="A server's page: the last minute of its CPU, memory, disk and network as graphs" width="250">
 </p>
 
-If you look after a few Linux servers, checking on them usually means opening a terminal for each one. Tray Control for Servers puts the answer in the Windows tray: one click shows how busy every server is right now, and one more opens a terminal on it. It connects over plain SSH, with your own keys, and installs nothing on the servers.
+If you look after a few Linux servers, checking on them usually means opening a terminal for each one. Tray Control for Servers puts the answer in the tray, on Windows and Linux: one click shows how busy every server is right now, and one more opens a terminal on it. It connects over plain SSH, with your own keys, and installs nothing on the servers.
 
 ## Features
 
@@ -31,20 +31,23 @@ If you look after a few Linux servers, checking on them usually means opening a 
 - **Nothing to install on servers:** no agent, no open port, no account.
 - **Your SSH config, made easy:** servers come from your SSH config file. Add, edit or remove one in a simple form; comments and other options stay as they are, and the previous version is kept as a backup.
 - **A page for each server:** graphs of the last minute, with the server's system and connection details.
-- **Fits in:** follows Windows' light or dark theme and language, and can start when you sign in.
+- **Fits in:** follows your desktop's light or dark theme and language, and can start when you sign in.
 
 ## Get it
 
-Tray Control for Servers is on its way to the Microsoft Store. To build it yourself, follow the [development guide](docs/development.md).
+- **Linux:** free. Download the AppImage from the [latest release](https://github.com/Dynamic-Solutions-Canada/tray-control-for-servers/releases/latest), make it executable and run it. It tells you when there is a newer version, and installs it when you say so.
+- **Windows:** on its way to the Microsoft Store. The first version there doesn't have storage and Docker yet; they follow in an update.
+
+To build it yourself, follow the [development guide](docs/development.md), or [the one for Linux](docs/linux.md).
 
 ### Requirements
 
-- Windows 11 on x64 or ARM64, with its OpenSSH client (installed by default).
-- For readings: a Linux server, and an SSH key that works without typing a password (a key in the Windows SSH agent counts). The Terminal button works with any SSH server, passwords included.
+- Windows 11 on x64 or ARM64, with its OpenSSH client (installed by default); or Linux on a 64-bit Intel or AMD processor, Debian 12, Ubuntu 24.04 or newer, with the `ssh` command. KDE Plasma and GNOME are tested; GNOME needs the AppIndicator extension for the tray icon, which Ubuntu includes.
+- For readings: a Linux server, and an SSH key that works without typing a password (a key in an SSH agent counts). The Terminal button works with any SSH server, passwords included.
 
 ## How it works
 
-Nothing connects until you add a server. The app then keeps one SSH connection open to it, through Windows' own `ssh.exe`, so your config, keys and jump servers work as they do in a terminal. A small script, sent with the connection and never saved on the server, reads Linux's own counters each time the app asks. The app asks once a second while the tray list or window is open, and every 10 seconds otherwise, at low priority, so the graphs are filled in when you look.
+Nothing connects until you add a server. The app then keeps one SSH connection open to it, through your system's own `ssh`, so your config, keys and jump servers work as they do in a terminal. A small script, sent with the connection and never saved on the server, reads Linux's own counters each time the app asks. The app asks once a second while the tray list or window is open, and every 10 seconds otherwise, at low priority, so the graphs are filled in when you look.
 
 The app never accepts a server's identity by itself. The first time, open the server with the Terminal button and confirm its identity there; if a known server's identity changes, the app stops and tells you.
 
@@ -56,7 +59,7 @@ Tray Control for Servers collects no telemetry or crash reports.
 
 ## Languages
 
-Tray Control for Servers is available in English (United States and Canada), Spanish, French (France and Canada), German, Simplified Chinese, Brazilian Portuguese and Japanese. It follows Windows' language unless you pick one in Settings.
+Tray Control for Servers is available in English (United States and Canada), Spanish, French (France and Canada), German, Simplified Chinese, Brazilian Portuguese and Japanese. It follows your system's language unless you pick one in Settings.
 
 ## Developers
 

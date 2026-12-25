@@ -3,7 +3,7 @@
 
 # Tray Control for Servers on Linux
 
-A native Linux version, delivered as one AppImage on this repo's GitHub Releases, free. It shares the Windows app's version and `v*` tag. It follows [Little Launcher's Linux app](https://github.com/Dynamic-Solutions-Canada/little-launcher/tree/main/linux) in its toolkit, tray, popup placement and updates. **Not released yet:** the first release goes out together with a Windows version, after 1.0.0 is certified.
+A native Linux version, delivered as one AppImage on this repo's GitHub Releases, free. It shares the Windows app's version and `v*` tag. It follows [Little Launcher's Linux app](https://github.com/Dynamic-Solutions-Canada/little-launcher/tree/main/linux) in its toolkit, tray, popup placement and updates. First released as 1.1.0, before the matching Windows version: that one waits for the Store to certify 1.0.0.
 
 ## The shape
 
