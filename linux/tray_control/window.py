@@ -92,6 +92,8 @@ class DetailsWindow(QMainWindow):
         size = QSize(self._core.settings.get("windowWidth", 0), self._core.settings.get("windowHeight", 0))
         if not self.isVisible() and size.width() >= self.minimumWidth() and size.height() >= self.minimumHeight():
             self.resize(size)
+            if self._core.settings.get("windowMaximized", False):
+                self.setWindowState(self.windowState() | Qt.WindowState.WindowMaximized)
         self.setWindowState(self.windowState() & ~Qt.WindowState.WindowMinimized)
         self.show()
         self.raise_()
@@ -194,8 +196,11 @@ class DetailsWindow(QMainWindow):
         return super().event(event)
 
     def closeEvent(self, event) -> None:
-        if not self.isMaximized():
-            self._core.change_settings(windowWidth=self.width(), windowHeight=self.height())
+        # A maximized window keeps the size it goes back to beside it. Where the desktop doesn't tell, the one saved before.
+        size = self.normalGeometry().size() if self.isMaximized() else self.size()
+        if size.isEmpty():
+            size = QSize(self._core.settings.get("windowWidth", 0), self._core.settings.get("windowHeight", 0))
+        self._core.change_settings(windowWidth=size.width(), windowHeight=size.height(), windowMaximized=self.isMaximized())
         super().closeEvent(event)
 
 

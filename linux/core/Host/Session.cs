@@ -139,7 +139,8 @@ public sealed partial class Session : IDisposable
 
     private void SendSettings() => _writer.Send(new SettingsMessage(ListView.Name(Settings.AppTheme), Settings.Language, Settings.Startup,
         ListView.Name(Layout), Settings.ShowThisPc, Settings.ShowDocker, Settings.CheckImageUpdates, ListView.Name(Settings.StackSort),
-        Settings.WarnFromPercentFull, Settings.WarnBelowFreeGigabytes, Settings.DetailsWindow?.Width ?? 0, Settings.DetailsWindow?.Height ?? 0));
+        Settings.WarnFromPercentFull, Settings.WarnBelowFreeGigabytes, Settings.DetailsWindow?.Width ?? 0, Settings.DetailsWindow?.Height ?? 0,
+        Settings.DetailsWindow?.IsMaximized ?? false));
 
     /// <summary>The chosen layout. A number from a newer version's file counts as the default.</summary>
     private ServerListLayout Layout => Enum.IsDefined(Settings.ServerLayout) ? Settings.ServerLayout : ServerListLayout.Graphs;
@@ -159,7 +160,7 @@ public sealed partial class Session : IDisposable
         Settings.WarnBelowFreeGigabytes = request.Number("warnBelowFreeGigabytes") ?? Settings.WarnBelowFreeGigabytes;
         if (request.Number("windowWidth") is { } width && request.Number("windowHeight") is { } height)
         {
-            Settings.DetailsWindow = new WindowPlacement { Width = width, Height = height };
+            Settings.DetailsWindow = new WindowPlacement { Width = width, Height = height, IsMaximized = request.Flag("windowMaximized") ?? false };
         }
 
         if (request.Mentions("language"))

@@ -165,3 +165,24 @@ class ViewTests(HomeTest):
         form._address.setText(" 10.0.0.5 ")
         form._display_name.setText("  ")
         self.assertEqual(("10.0.0.5", ""), (form.values()["address"], form.values()["displayName"]))
+    def _last_change(self) -> dict:
+        """What the settings were last asked to change to."""
+        return [details for name, _, details in self.core.asked if name == "change_settings"][-1]
+
+    def test_the_window_comes_back_maximized(self):
+        promo = PromoService("example", self.home / "packaged", self.home / "kept")
+        window = DetailsWindow(self.core, Preferences(self.home / "interface.json"), promo, None)
+        window.resize(900, 700)
+        window.showMaximized()
+        window.close()
+        saved = self._last_change()
+        self.assertEqual({"windowWidth": 900, "windowHeight": 700, "windowMaximized": True}, saved)
+
+        self.core.settings.update(saved)
+        again = DetailsWindow(self.core, Preferences(self.home / "interface.json"), promo, None)
+        again.present()
+        self.assertTrue(again.isMaximized())
+        again.showNormal()
+        again.close()
+        self.assertFalse(self._last_change()["windowMaximized"])
+

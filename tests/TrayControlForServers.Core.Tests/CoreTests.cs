@@ -158,7 +158,7 @@ internal static partial class CoreTests
     private static void ChangesSettings()
     {
         using var core = Started();
-        core.Send(new { command = "changeSettings", language = "de-DE", showThisPc = false, layout = "tiles", windowWidth = 900, windowHeight = 700 });
+        core.Send(new { command = "changeSettings", language = "de-DE", showThisPc = false, layout = "tiles", windowWidth = 900, windowHeight = 700, windowMaximized = true });
         Equal("de-DE", (string?)core.Next("texts")["locale"], "language");
         var settings = core.Next("settings");
         Equal("tiles", (string?)settings["layout"], "layout");
@@ -199,6 +199,7 @@ internal static partial class CoreTests
 
     // ── Robustness ──────────────────────────────────────────────────────
     private static void SurvivesNonsense()
+        Check((bool)settings["windowMaximized"]!, "a maximized window is remembered as one");
     {
         using var core = Started();
         foreach (string line in new[] { "", "nonsense", "[]", "{}", """{"command":"fly"}""", """{"command":"retry"}""", """{"command":"changeSettings","layout":"round"}""", """{"command":"viewer","viewer":3}""" })

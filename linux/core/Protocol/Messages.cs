@@ -36,9 +36,10 @@ public sealed record LanguageItem(string Id, string Name);
 /// <param name="Language">The user's own choice, or null to follow the desktop.</param>
 /// <param name="Layout">"graphs", "bars", "boxes" or "tiles".</param>
 /// <param name="StackSort">"status", "name" or "updates".</param>
-/// <param name="WindowWidth">The window's last size, or 0.</param>
+/// <param name="WindowWidth">The window's last size, or 0. For a maximized one, the size it goes back to.</param>
 public sealed record SettingsMessage(string Theme, string? Language, bool StartAtLogin, string Layout, bool ShowThisPc, bool ShowDocker,
-    bool CheckImageUpdates, string StackSort, int WarnFromPercentFull, int WarnBelowFreeGigabytes, int WindowWidth, int WindowHeight) : Message;
+    bool CheckImageUpdates, string StackSort, int WarnFromPercentFull, int WarnBelowFreeGigabytes, int WindowWidth, int WindowHeight,
+    bool WindowMaximized) : Message;
 
 // ── The list ────────────────────────────────────────────────────────────
 /// <summary>All that the popup and Overview show, sent whenever something about it but the figures changes.</summary>

@@ -22,6 +22,7 @@ namespace WinUIAppKit.Windowing
         public int Y { get; set; }
         public int Width { get; set; }
         public int Height { get; set; }
+        public bool IsMaximized { get; set; }
     }
 }
 
