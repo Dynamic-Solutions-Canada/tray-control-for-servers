@@ -590,6 +590,7 @@ static async Task DisplayNames()
 
     Check(rig.Service.Update("a", settings with { Alias = "z" }, "Web server", null, true, null), "renamed for SSH");
     Equal("Web server", rig.Service.Find("z")!.Name, "kept under a new SSH name");
+    await Until(() => Is(rig, "z", ServerState.Online), "online under the new name");   // that does reconnect
     rig.Service.Update("z", rig.Service.Find("z")!.Host!.Settings, "Web server", 2500, true, null);
     Equal(2500, rig.Service.Find("z")!.LinkMegabits, "an entered link speed is kept");
     int attempts = rig.Ssh.Attempts.Count;
