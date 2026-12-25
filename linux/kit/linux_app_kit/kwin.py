@@ -1,7 +1,7 @@
 """Putting the popup beside the tray icon on KDE Plasma.
 
 On Wayland an app can't place its own windows. KWin can, through a small script that acts on this app's popup only. The
-app loads it while it runs, when the user has turned that on, and nothing of it stays behind in the desktop's settings.
+app loads it while it runs, unless the user turned that off, and nothing of it stays behind in the desktop's settings.
 """
 
 import configparser

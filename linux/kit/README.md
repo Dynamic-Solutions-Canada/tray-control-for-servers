@@ -14,7 +14,7 @@ What a native Linux app of the family (Python and Qt Widgets, delivered as an Ap
 | `single_instance.py` | One copy per user; a second start shows the first |
 | `tray.py` | The tray icon and its menu (StatusNotifierItem and dbusmenu), with the place of a click |
 | `tray_absence.py` | Telling a desktop without a tray from a panel that is only starting |
-| `kwin.py`, `kwin/popup.js` | The popup beside the tray icon on KDE Plasma, loaded only while the app runs and only when the user turned it on |
+| `kwin.py`, `kwin/popup.js` | The popup beside the tray icon on KDE Plasma, loaded only while the app runs, unless the user turned it off |
 | `updates.py` | Finding, checking and installing a new AppImage; no Qt |
 | `update_service.py` | The same in the background: a check 15 seconds after the start and every 6 hours, installing only on request |
 | `promo.py` | The catalogue for "Our other apps": reading, checking and fetching it, and which link fits Linux; no Qt |

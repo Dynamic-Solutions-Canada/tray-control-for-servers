@@ -50,7 +50,7 @@ class App(QObject):
         folder = IDENTITY.config_folder
         self._preferences = Preferences(folder / "interface.json")
         self._helper = PopupHelper(IDENTITY)
-        self._helper.set_wanted(self._preferences.flag(POPUP_BESIDE_ICON) is True)
+        self._helper.set_wanted(self._preferences.flag(POPUP_BESIDE_ICON) is not False)  # on unless turned off
         self._autostart = Autostart(IDENTITY)
         self._updates = UpdateService(IDENTITY, self) if registration.appimage() else None
 
@@ -133,7 +133,6 @@ class App(QObject):
         elif self._core.config_path and self._core.settings:
             self._is_first_list = False
             self._tray.start(state)
-            self._ask_about_popup()
             if not self._starts_quietly:
                 self._window.present()
 
@@ -178,20 +177,9 @@ class App(QObject):
         if is_only_way_in:
             self._window.present()
 
-    def _ask_about_popup(self) -> None:
-        """On KDE, offer the popup's place once. The user can change it later in Settings."""
-        if not PopupHelper.is_supported() or self._preferences.flag(POPUP_BESIDE_ICON) is not None:
-            return
-        actions = [
-            (t("linux.popup-turn-on"), lambda: self._place_popup(True)),
-            (t("linux.popup-not-now"), lambda: self._place_popup(False)),
-        ]
-        self._window.notices.show_notice("popup", "info", t("linux.popup-ask"), actions)
-
     def _place_popup(self, beside_icon: bool) -> None:
         self._preferences.set(POPUP_BESIDE_ICON, beside_icon)
         self._helper.set_wanted(beside_icon)
-        self._window.notices.dismiss("popup")
         self._window.refresh()
 
     # Updates and the end

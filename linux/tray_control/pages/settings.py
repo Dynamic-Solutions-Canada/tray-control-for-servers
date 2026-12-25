@@ -104,7 +104,7 @@ class SettingsPage(Page):
 
     def _popup_switch(self):
         box = _new_switch()
-        box.setChecked(self._preferences.flag(POPUP_BESIDE_ICON) is True)
+        box.setChecked(self._preferences.flag(POPUP_BESIDE_ICON) is not False)
         box.clicked.connect(self.popup_place_changed.emit)
         return _labelled("linux.popup-place", box, "linux.popup-place-note")
 

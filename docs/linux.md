@@ -22,7 +22,7 @@ A second copy of the logic in Python was ruled out because every later change to
 | --- | --- | --- |
 | Tray icon | Built in | Needs the AppIndicator extension: Ubuntu includes it, Fedora doesn't |
 | One click on the icon | Opens the popup | Opens the icon's menu, with Servers at the top |
-| Popup beside the icon | Yes, after the user turns on a small KWin script | No, an ordinary window |
+| Popup beside the icon | Yes, with a small KWin script that Settings can turn off | No, an ordinary window |
 
 Without a tray, the app opens its window after 10 seconds and says why. When a tray that was there goes away, only the window's notice says so. "This computer" is read with the same script as a server, so its Docker containers show too, which the Windows app doesn't offer.
 
@@ -46,7 +46,7 @@ Every screen has the Windows app's layout, order, sizes and wording, compared si
 | Start at login | On; the app's Settings or the desktop's own turn it off, and the app never turns it back on by itself | First start |
 | Desktop without a tray | The window opens once, 10 seconds after the start | The panel may still be starting until then |
 | "Our other apps" | The catalogue is fetched each time the page opens: 10 seconds a request, 30 in all, 1 MiB a file, 50 apps | The page shows the last copy, or the one in the package |
-| KWin script | Off until turned on, loaded only while the app runs | Asked once on KDE, and in Settings |
+| KWin script | On, loaded only while the app runs | A switch in Settings on KDE. Without it, or when it can't load, the popup is an ordinary window |
 | Log | 1 MiB, plus one previous file | Never noticed |
 | Core that ended by itself | Started again after 1, 5, then every 30 seconds | The figures stand still until then, and the log says why |
 
@@ -61,7 +61,7 @@ The app uses the user's own `ssh` and `~/.ssh/config`, as on Windows. Besides th
 | Settings and their backups, `interface.json`, `host.log` | `~/.config/ca.dynamicsolutions.traycontrolforservers/`, readable by the user only |
 | Menu entry and icon | `~/.local/share/applications/`, `~/.local/share/icons/` |
 | Start at login | `~/.config/autostart/` |
-| KWin script, when turned on | `~/.local/share/ca.dynamicsolutions.traycontrolforservers/` |
+| KWin script, while the app runs on KDE | `~/.local/share/ca.dynamicsolutions.traycontrolforservers/` |
 | The last catalogue of "Our other apps" | `~/.cache/ca.dynamicsolutions.traycontrolforservers/promoted-apps/` |
 | A lock and a socket for one copy at a time | `$XDG_RUNTIME_DIR`, or `~/.cache/ca.dynamicsolutions.traycontrolforservers/` on a system without it |
 | The version before an update | A hidden `.previous` file beside the AppImage |
