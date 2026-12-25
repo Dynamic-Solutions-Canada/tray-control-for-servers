@@ -26,14 +26,10 @@ public sealed partial class UsageCard : UserControl
     /// <summary>Add how full it is after the label, or nothing when null.</summary>
     public void ShowLevel(string? level) => LabelText.Text = level == null ? _label : $"{_label}  ·  {level}";
 
-    /// <summary>Show a figure with one line.</summary>
-    /// <param name="values">The line, oldest first.</param>
-    /// <param name="top">The value at the top of the graph.</param>
-    public void Show(string value, string caption, IReadOnlyList<double> values, double top) =>
-        Show(value, caption, values, null, [], top);
-
-    /// <summary>Show a figure with a filled line and a dashed one; the captions name them.</summary>
+    /// <summary>Show a figure with a filled line, and a dashed one when there are two; the captions then name them.</summary>
+    /// <param name="first">The filled line, oldest first.</param>
     /// <param name="secondCaption">The dashed line's caption, or null when there is only one line.</param>
+    /// <param name="top">The value at the top of the graph.</param>
     public void Show(string value, string caption, IReadOnlyList<double> first, string? secondCaption, IReadOnlyList<double> second, double top)
     {
         ValueText.Text = value;

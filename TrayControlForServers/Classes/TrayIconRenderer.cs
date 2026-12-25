@@ -1,21 +1,9 @@
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using WinUIAppKit.Tray;
+using TrayControlForServers.Services.Presentation;
 
 namespace TrayControlForServers.Classes;
-
-/// <summary>What the tray icon should say at a glance.</summary>
-public enum TrayStatus
-{
-    /// <summary>The list is empty, or the first answers aren't in yet.</summary>
-    Idle,
-
-    /// <summary>Every server answers.</summary>
-    Online,
-
-    /// <summary>At least one server can't be reached or read.</summary>
-    Attention,
-}
 
 /// <summary>
 /// The tray icon's artwork: two stacked servers, outlined in the taskbar's text colour, plus a

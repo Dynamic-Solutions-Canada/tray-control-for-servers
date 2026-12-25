@@ -1,10 +1,10 @@
-using System.Globalization;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using WinUIAppKit.Localization;
 using TrayControlForServers.Models;
+using TrayControlForServers.Services.Presentation;
 using TrayControlForServers.Services.Storage;
 
 namespace TrayControlForServers.Controls;
@@ -15,9 +15,6 @@ public sealed class StorageList(StackPanel panel)
 {
     /// <summary>The most of the width the paths may take; a longer one wraps, so the bars stay long enough to compare.</summary>
     private const double WidestPath = 0.45;
-
-    /// <summary>The order people know their disks in: hdd2 before hdd10.</summary>
-    private static readonly StringComparer ByPath = StringComparer.Create(CultureInfo.InvariantCulture, CompareOptions.NumericOrdering | CompareOptions.IgnoreCase);
 
     public void Refresh(Server server)
     {
@@ -36,7 +33,7 @@ public sealed class StorageList(StackPanel panel)
         }
 
         grid.SizeChanged += (_, e) => paths.MaxWidth = e.NewSize.Width * WidestPath;
-        foreach (var partition in server.Partitions.OrderBy(p => p.Path, ByPath))
+        foreach (var partition in server.Partitions.OrderBy(p => p.Path, PathOrder.Instance))
         {
             AddRow(grid, partition, server.DiskLimits.IsNearlyFull(partition));
         }
@@ -46,11 +43,11 @@ public sealed class StorageList(StackPanel panel)
 
     private void AddRow(Grid grid, Partition partition, bool isNearlyFull)
     {
-        string space = UiText.Format("disk.free-of", ("free", ServerVisuals.Size(partition.FreeBytes)), ("total", ServerVisuals.Size(partition.TotalBytes)));
+        string space = UiText.Format("disk.free-of", ("free", ServerText.Size(partition.FreeBytes)), ("total", ServerText.Size(partition.TotalBytes)));
 
         // The path speaks for the whole line, so a screen reader doesn't read four loose parts.
         var path = Text(partition.Path, "BodyTextBlockStyle", "TextFillColorPrimaryBrush");
-        AutomationProperties.SetName(path, $"{AttentionVisuals.FullText(partition)}, {space}");
+        AutomationProperties.SetName(path, $"{AttentionItem.FullText(partition)}, {space}");
         var name = new Grid { ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Auto }, new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) } } };
         if (isNearlyFull)
         {
@@ -64,7 +61,7 @@ public sealed class StorageList(StackPanel panel)
         FrameworkElement[] figures =
         [
             new ProgressBar { Value = partition.Percent, VerticalAlignment = VerticalAlignment.Center, Foreground = LevelColours.Brush(partition.Percent, panel.ActualTheme) },
-            Text(ServerVisuals.Percent(partition.Percent), "BodyStrongTextBlockStyle", "TextFillColorPrimaryBrush"),
+            Text(ServerText.Percent(partition.Percent), "BodyStrongTextBlockStyle", "TextFillColorPrimaryBrush"),
             Text(space, "CaptionTextBlockStyle", "TextFillColorSecondaryBrush"),
         ];
 

@@ -40,7 +40,8 @@ return Run(
     ("values that could mean something else to ssh are refused", Sync(Rules)),
     ("the store follows Include, reads those files only, and lists each name once", Sync(Includes)),
     ("the store keeps a backup, other programs' edits, and unusual encodings", Sync(StoreEdits)),
-    ("the store edits the real file behind a link", Sync(FollowsLinks)));
+    ("the store edits the real file behind a link", Sync(FollowsLinks)),
+    ("a saved config keeps its permissions, and a new one is private", Sync(Permissions)));
 
 static SshHost Get(SshConfigDocument d, string alias) => d.Hosts("config", true).Single(h => h.Alias == alias);
 
@@ -229,4 +230,24 @@ static void FollowsLinks()
     store.Update("a", new SshHostSettings("a", "2"));
     Equal("Host a\n HostName 2\n", File.ReadAllText(real), "the real file");
     Check(new FileInfo(store.ConfigPath).LinkTarget != null, "the link is still a link");
+}
+
+static void Permissions()
+{
+    if (OperatingSystem.IsWindows())
+    {
+        return;   // access lists there, which File.Replace keeps
+    }
+
+    const UnixFileMode Private = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+    string home = Directory.CreateTempSubdirectory("config-test").FullName;
+    var store = new SshConfigStore(Path.Combine(home, ".ssh"));
+    store.Add(new SshHostSettings("a", "1"));
+    Equal(Private | UnixFileMode.UserExecute, File.GetUnixFileMode(store.SshDirectory), "a new .ssh folder");
+    Equal(Private, File.GetUnixFileMode(store.ConfigPath), "a new config");
+
+    var readable = Private | UnixFileMode.GroupRead | UnixFileMode.OtherRead;
+    File.SetUnixFileMode(store.ConfigPath, readable);
+    store.Update("a", new SshHostSettings("a", "2"));
+    Equal(readable, File.GetUnixFileMode(store.ConfigPath), "a config others may read");
 }

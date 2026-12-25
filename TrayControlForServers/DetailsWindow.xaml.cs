@@ -9,6 +9,7 @@ using TrayControlForServers.Classes;
 using TrayControlForServers.Controls;
 using TrayControlForServers.Pages;
 using TrayControlForServers.Services.Docker;
+using TrayControlForServers.Services.Presentation;
 
 namespace TrayControlForServers;
 
@@ -133,13 +134,13 @@ public sealed partial class DetailsWindow : Window
         Shell.MenuItems.Add(MenuItem(UiText.Get("nav.overview"), OverviewTag, "\uE80F", "OverviewNavItem"));
         if (MainWindow.Service.ThisPc is { } pc)
         {
-            Shell.MenuItems.Add(MenuItem(ServerVisuals.Name(pc), ServerTagPrefix + pc.Alias, ServerVisuals.GlyphOf(pc), "ThisPcNavItem"));
+            Shell.MenuItems.Add(MenuItem(ServerText.Name(pc), ServerTagPrefix + pc.Alias, ServerVisuals.GlyphOf(pc), "ThisPcNavItem"));
         }
 
         Shell.MenuItems.Add(new NavigationViewItemHeader { Content = UiText.Get("nav.servers") });
         foreach (var server in MainWindow.Service.Servers)
         {
-            Shell.MenuItems.Add(MenuItem(ServerVisuals.Name(server), ServerTagPrefix + server.Alias, ServerVisuals.GlyphOf(server), "ServerNavItem_" + server.Alias));
+            Shell.MenuItems.Add(MenuItem(ServerText.Name(server), ServerTagPrefix + server.Alias, ServerVisuals.GlyphOf(server), "ServerNavItem_" + server.Alias));
         }
 
         var add = MenuItem(UiText.Get("nav.add"), AddTag, "\uE710", "AddServerNavItem");

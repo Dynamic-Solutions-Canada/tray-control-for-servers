@@ -6,7 +6,7 @@ name: Build and Package
 # On a v* tag: run the gate (CI-4), build the x64 and ARM64 packages, then create the GitHub Release
 # from the committed notes (REL-5, REL-6). workflow_dispatch runs the gate and the build only.
 #
-# This workflow publishes no binaries anywhere, on purpose (DIST-5). Tray Control for Servers is a paid
+# The Release carries the free Linux AppImage and its checksum, and no Windows package, on purpose (DIST-5). Tray Control for Servers is a paid
 # Microsoft Store app in a public repo, and an Actions artifact or Release asset on a public repo can
 # be downloaded by anyone, so attaching a signed package would give the paid app away. The install
 # route is the Microsoft Store; anyone who wants to run it from source can build it themselves
@@ -97,11 +97,16 @@ jobs:
           Remove-Item $pfx -Force
           if ($buildExit -ne 0) { Write-Error "build-msix failed"; exit 1 }
 
+  linux:
+    name: Linux AppImage
+    needs: validate
+    uses: ./.github/workflows/linux-appimage.yml
+
   release:
     name: Create GitHub Release
     if: startsWith(github.ref, 'refs/tags/v')
     # A tag gets no Release if the packages it names do not build.
-    needs: build
+    needs: [build, linux]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -131,13 +136,30 @@ jobs:
             echo ""
             echo "## Get it"
             echo ""
-            echo "Get Tray Control for Servers from the [Microsoft Store](https://apps.microsoft.com/detail/9NCH8BGX7TRD). It installs and stays up to date automatically."
+            echo "**Windows:** get Tray Control for Servers from the [Microsoft Store](https://apps.microsoft.com/detail/9NCH8BGX7TRD). It installs and stays up to date automatically."
+            echo ""
+            echo "**Linux:** download \`TrayControlForServers-${VERSION}-linux-x64.AppImage\` below, make it executable and run it (Debian 12, Ubuntu 24.04 or newer, on a 64-bit Intel or AMD processor). \`SHA256SUMS\` lists its checksum."
             echo ""
             echo "*AI disclosure: this release and the related code were written with the assistance of AI.*"
             echo "RELEASE_EOF"
           } >> "$GITHUB_OUTPUT"
 
-      # Notes and the tag, no assets (see the comment at the top of this file).
+      # Installed copies look for the AppImage by its exact name (DIST-10), and check the digest GitHub gives for it.
+      - name: Get the AppImage
+        uses: actions/download-artifact@v8
+        with:
+          name: linux-appimage
+          path: assets
+
+      - name: Write checksums
+        env:
+          VERSION: ${{ steps.notes.outputs.version }}
+        run: |
+          set -euo pipefail
+          cd assets
+          sha256sum "TrayControlForServers-${VERSION}-linux-x64.AppImage" > SHA256SUMS
+
+      # No Windows package (see the comment at the top of this file).
       - name: Create GitHub Release
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
@@ -145,3 +167,7 @@ jobs:
           body: ${{ steps.notes.outputs.body }}
           make_latest: true
           generate_release_notes: false
+          fail_on_unmatched_files: true
+          files: |
+            assets/*.AppImage
+            assets/SHA256SUMS

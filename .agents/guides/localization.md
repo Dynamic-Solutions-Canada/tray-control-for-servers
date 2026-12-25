@@ -1,5 +1,5 @@
 > **Read when:** adding or changing any user-visible text, a language, or the language setting.
-> **Governs:** `TrayControlForServers/Localization/**`, `TrayControlForServers/Classes/AppLanguages.cs`, `release-notes/**`, `store-assets/microsoft/listings.json`
+> **Governs:** `TrayControlForServers/Localization/**`, `linux/core/Catalogs/**`, `TrayControlForServers/Classes/AppLanguages.cs`, `release-notes/**`, `store-assets/microsoft/listings.json`
 
 # Localization
 
@@ -12,6 +12,10 @@ The app ships the nine-locale set from the standards' [locales.md](https://githu
 - Shared labels are winui-app-kit's `kit.*` keys, translated in the kit; use them and never define a `kit.` key here.
 - `AppDescription` is the one identifier key: the package manifest's `ms-resource:Resources/<Key>` syntax needs one. It is both the About page description and the manifest description, which `manifest_strings` in `windows-build.json` writes into `resources.pri` for every language at packaging.
 - Models and services store keys, not text: `ConnectionFailure.Message` is a `LocalizedMessage`, and `SshHostRules.Problem` returns a key.
+
+## Linux wording
+
+The Linux app uses the same catalogs, read by its core. `linux/core/Catalogs/*.json`, in all seven languages, holds what differs: `linux.` keys for text only Linux has, and the app's or kit's own key (the one place a `kit.` key may appear) where the Windows wording is wrong there, such as "This PC". The core's tests check that every language has them with the same placeholders, and that no text on Linux speaks of Windows.
 
 ## Language choice
 

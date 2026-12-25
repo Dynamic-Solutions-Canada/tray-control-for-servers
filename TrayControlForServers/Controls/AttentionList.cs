@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Media;
 using WinUIAppKit.Localization;
 using TrayControlForServers.Models;
 using TrayControlForServers.Services.Docker;
+using TrayControlForServers.Services.Presentation;
 
 namespace TrayControlForServers.Controls;
 
@@ -21,16 +22,12 @@ namespace TrayControlForServers.Controls;
 /// <param name="act">Carries out what the user picked in a container's menu.</param>
 public sealed class AttentionList(Panel panel, Func<IReadOnlyList<Server>> servers, Action<Server> onOpen, Action onOpenAll, Action onLaunched, Action<Server, DockerAction> act)
 {
-    /// <summary>The most containers, and the most partitions, named here; the rest are counted, so a server that is down hard can't fill the screen.</summary>
-    private const int MostNamed = 5;
-
     public void Refresh()
     {
         panel.Children.Clear();
-        var failing = servers().SelectMany(s => s.Docker?.Failing.Select(c => (Server: s, Container: c)) ?? []).ToList();
-        var full = servers().SelectMany(s => s.NearlyFull.Select(p => (Server: s, Partition: p))).OrderByDescending(f => f.Partition.Percent).ToList();
-        panel.Visibility = failing.Count + full.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        if (panel.Visibility == Visibility.Collapsed)
+        var items = AttentionItem.AllOf(servers());
+        panel.Visibility = items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (items.Count == 0)
         {
             return;
         }
@@ -42,41 +39,15 @@ public sealed class AttentionList(Panel panel, Func<IReadOnlyList<Server>> serve
             Margin = new Thickness(10, 8, 10, 4),
         });
 
-        foreach (var (server, container) in failing.Take(MostNamed))
+        foreach (var item in items)
         {
-            AddLine(container.FullName, $"{ServerVisuals.Name(server)}  ·  {StateText(server, container)}",
-                () => onOpen(server), [DockerVisuals.LogsButton(server, container, onLaunched), DockerActions.ForContainer(server, container, action => act(server, action))], $"Failing_{server.Alias}_{container.Name}");
-        }
-
-        if (failing.Count > MostNamed)
-        {
-            var rest = failing.Skip(MostNamed).Select(f => f.Server).Distinct().ToList();
-            AddLine(UiText.Plural("docker.more-failing", failing.Count - MostNamed), Names(rest), OpenAction(rest), null, "MoreFailing");
-        }
-
-        foreach (var (server, partition) in full.Take(MostNamed))
-        {
-            AddLine(AttentionVisuals.FullText(partition),
-                $"{ServerVisuals.Name(server)}  ·  {UiText.Format("disk.free", ("free", ServerVisuals.Size(partition.FreeBytes)))}",
-                () => onOpen(server), null, $"Full_{server.Alias}_{partition.Path}");
-        }
-
-        if (full.Count > MostNamed)
-        {
-            var rest = full.Skip(MostNamed).Select(f => f.Server).Distinct().ToList();
-            AddLine(UiText.Plural("disk.more-full", full.Count - MostNamed), Names(rest), OpenAction(rest), null, "MoreFull");
+            var only = item.Servers is [var one] ? one : null;
+            Button?[]? buttons = item.Container is { } container && only != null
+                ? [DockerVisuals.LogsButton(only, container, onLaunched), DockerActions.ForContainer(only, container, action => act(only, action))]
+                : null;
+            AddLine(item.Title, item.Detail, only != null ? () => onOpen(only) : onOpenAll, buttons, item.Id);
         }
     }
-
-    /// <summary>What the user is having done to a container, or how that failed, before what is wrong with it.</summary>
-    private static string StateText(Server server, DockerContainer container) =>
-        server.DockerOperations.GetValueOrDefault(container.Stack) is { State: not OperationState.Done } operation && operation.Concerns(container)
-            ? DockerVisuals.OperationText(operation)
-            : DockerVisuals.StateText(container);
-
-    private static string Names(IEnumerable<Server> some) => string.Join(", ", some.Select(ServerVisuals.Name));
-
-    private Action OpenAction(List<Server> about) => about is [var only] ? () => onOpen(only) : onOpenAll;
 
     /// <param name="buttons">The icon buttons at the end; null, and null in it, for none.</param>
     private void AddLine(string title, string detail, Action onClick, Button?[]? buttons, string id)

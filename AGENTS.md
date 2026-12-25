@@ -1,6 +1,6 @@
 # Tray Control for Servers: Agent Instructions
 
-Tray Control for Servers is a resident WinUI 3 tray app for people who look after Linux servers: it shows each server's CPU, memory, disk and network use, how full its storage is and its Docker containers over plain SSH, opens a terminal on it, and edits the user's SSH config. It ships as an MSIX (`TrayControlForServersMSIX/`) built from Linux through the shared Windows build bridge. It began as a copy of Tray Control for WSL, which stays a separate product. The tray, flyout, settings-file, startup and theme plumbing come from the shared WinUI App Kit submodule at `external/winui-app-kit`, and the "Our other apps" page from the apps-promo submodule at `external/promo`.
+Tray Control for Servers is a resident WinUI 3 tray app for people who look after Linux servers: it shows each server's CPU, memory, disk and network use, how full its storage is and its Docker containers over plain SSH, opens a terminal on it, and edits the user's SSH config. It ships as an MSIX (`TrayControlForServersMSIX/`) built from Linux through the shared Windows build bridge. It began as a copy of Tray Control for WSL, which stays a separate product. The tray, flyout, settings-file, startup and theme plumbing come from the shared WinUI App Kit submodule at `external/winui-app-kit`, and the "Our other apps" page from the apps-promo submodule at `external/promo`. The Linux version is in `linux/`: this repo's portable C# as a separate program, with a Qt interface of its own. It has [its own AGENTS.md](linux/AGENTS.md).
 
 ## Standards
 
@@ -43,9 +43,10 @@ This repo follows the shared standards at https://github.com/Dynamic-Solutions-C
 | Reading and editing the SSH config | `Services/Config/*` |
 | Settings (the kit's versioned store, with Reset) | `ViewModels/UserSettings.cs`, `Classes/SettingsManager.cs`, `Classes/SettingsMigrations.cs` |
 | Interface text (7 languages) | `Localization/Catalogs/*.json`, `Classes/AppLanguages.cs` |
+| What both interfaces show: texts, figures, the overall status, what needs attention | `Services/Presentation/*` |
 | "Our other apps" page | `external/promo` submodule, imported in the csproj |
 
-`Models/`, `Services/` (except `SshProcess`, `SshLauncher`, `DemoSsh` and `WindowsMachine`) and `Classes/SettingsMigrations.cs` stay free of Windows APIs, so the harnesses in `tests/` run them on Linux.
+`Models/`, `Services/` (except `SshProcess`, `SshLauncher`, `DemoSsh` and `WindowsMachine`) and `Classes/SettingsMigrations.cs` stay free of Windows APIs, so the harnesses in `tests/` run them on Linux and the Linux app's core is built from them. A change there changes both apps.
 
 ## Behaviour
 
@@ -95,18 +96,21 @@ Run from Linux with submodules initialised (`git submodule update --init`); setu
 | `npm test` | Every harness under `tests/` passes on Linux: the SSH config editor, the script and its figures, the Docker and storage scripts and rules, the connection rules, and the settings file | What needs Windows, `ssh.exe` or the installed app (see each README) |
 | `npm run validate` | The Linux gate: format, notices, kit workflow tag, gitignore, icons, l10n, listing, screenshot and hero checks, then `npm test` | A Windows compile; also run `verify:desktop` |
 | `npm run format` | Rewrites C# outside `external/` to the kit's style | Behaviour |
+| `npm run verify:linux` | The Linux core compiles, and the Linux interface's style and unit tests pass | The tray, terminals or updates on a real desktop |
+| `npm run package:linux` | The AppImage builds and starts | The same |
 
-`docs/development.md` describes each check `validate` runs and the commands that rewrite generated files (`format`, `icons`, `hero`, `shots:render`). Before finishing a change, run `npm run validate` and `npm run verify:desktop`; use the `desktop` skill for builds and installs.
+`docs/development.md` describes each check `validate` runs and the commands that rewrite generated files (`format`, `icons`, `hero`, `shots:render`). Before finishing a change, run `npm run validate`, and `npm run verify:desktop` and `npm run verify:linux` for the apps it touches; use the `desktop` skill for builds and installs.
 
 ## Release
 
-Use the `release` skill. A `v*` tag creates a notes-only GitHub Release (`build-msix.yml`; a paid Store app attaches no package) and uploads a Store draft (`store-publish.yml`); submitting the draft is a separate manual run, described in `docs/development.md`. The skill ends by bringing the website's Tray Control for Servers pages (product page, privacy policy, images) in line with the release and deploying them (REL-9, D-133), without waiting to be asked.
+Use the `release` skill. A `v*` tag creates a GitHub Release with the free Linux AppImage (`build-msix.yml`; the paid Windows app attaches no package) and uploads a Store draft (`store-publish.yml`); submitting the draft is a separate manual run, described in `docs/development.md`. The skill ends by bringing the website's Tray Control for Servers pages (product page, privacy policy, images) in line with the release and deploying them (REL-9, D-133), without waiting to be asked.
 
 ## Guidance map
 
 | Guide, doc, or skill | Read or use when | Governs |
 | --- | --- | --- |
 | [docs/development.md](docs/development.md) | Building, checking, versioning, or changing where the app writes data | Build setup, data locations |
+| [docs/linux.md](docs/linux.md) | Anything about the Linux version: desktops, limits, data, packaging, checks | `linux/**` |
 | [.agents/guides/ui-conventions.md](.agents/guides/ui-conventions.md) | Any window, page, flyout, row or card | `TrayControlForServers/**/*.xaml(.cs)`, `TrayControlForServers/Controls/**` |
 | [.agents/guides/docker-and-storage.md](.agents/guides/docker-and-storage.md) | Anything about containers, image updates, partitions, or the "Needs attention" list | `TrayControlForServers/Services/Docker/**`, `TrayControlForServers/Services/Storage/**` and their controls |
 | [.agents/guides/localization.md](.agents/guides/localization.md) | Any user-visible text, a language, or the language setting; what stays English; translation review status | `TrayControlForServers/Localization/**`, `Classes/AppLanguages.cs`, `release-notes/**` |
@@ -130,6 +134,7 @@ Use the `release` skill. A `v*` tag creates a notes-only GitHub Release (`build-
 | Which partitions are shown, or when one is nearly full | `.agents/guides/docker-and-storage.md`, `tests/TrayControlForServers.Storage.Tests/`, the claims in `store-assets/microsoft/listings.md` |
 | How the SSH config is read or edited | Behaviour above, `tests/TrayControlForServers.Config.Tests/`, the data section of `docs/development.md` |
 | A workflow, or what CI runs | The CI section of `docs/development.md` |
+| A feature, wording or setting of the Windows app | The Linux interface (`linux/`), or a line in `docs/linux.md` saying why it differs |
 | A setting's shape | A step in `Classes/SettingsMigrations.cs` and a scenario in `tests/TrayControlForServers.Settings.Tests/` |
 | winui-app-kit pin bumped | The `uses:` tag in both Store workflows; the kit's `.editorconfig` if it changed, then `npm run format` |
 | A language or catalog rule, or a native-speaker review | `.agents/guides/localization.md`, the `localization` block in `windows-build.json` |

@@ -25,7 +25,7 @@ public sealed class ServerMonitorService : IDisposable
     private readonly ISshLauncher _launcher;
     private readonly Func<List<AddedServer>> _added;
     private readonly Action _saveSettings;
-    private readonly IMachine _machine;
+    private readonly IMachine? _machine;
     private readonly Func<bool> _showThisPc;
     private readonly Func<DockerChoice> _docker;
     private readonly Func<DiskLimits> _diskLimits;
@@ -42,12 +42,15 @@ public sealed class ServerMonitorService : IDisposable
 
     /// <param name="added">The servers the user added, in their order, from the current settings.</param>
     /// <param name="saveSettings">Saves those settings after this service changed the list.</param>
-    /// <param name="machine">The PC the app runs on.</param>
+    /// <param name="machine">
+    /// The PC the app runs on, or null where it can be read like any server: the launcher then opens a shell on it for
+    /// <see cref="Server.ThisPcAlias"/>.
+    /// </param>
     /// <param name="showThisPc">Whether the user wants it in the list, from the current settings.</param>
     /// <param name="docker">What the user wants to see of containers, from the current settings.</param>
     /// <param name="diskLimits">When a partition counts as nearly full, from the current settings.</param>
     public ServerMonitorService(SshConfigStore config, ISshLauncher launcher, Func<List<AddedServer>> added, Action saveSettings,
-        IMachine machine, Func<bool> showThisPc, Func<DockerChoice> docker, Func<DiskLimits> diskLimits, TimeProvider? time = null)
+        IMachine? machine, Func<bool> showThisPc, Func<DockerChoice> docker, Func<DiskLimits> diskLimits, TimeProvider? time = null)
     {
         _config = config;
         _launcher = launcher;
@@ -173,7 +176,7 @@ public sealed class ServerMonitorService : IDisposable
 
     private void RetryWhere(Func<Server, bool> condition)
     {
-        foreach (var server in _servers.Where(condition).ToList())
+        foreach (var server in Listed.Where(condition).ToList())
         {
             _connections.GetValueOrDefault(server.Alias)?.Retry();
         }
@@ -345,45 +348,57 @@ public sealed class ServerMonitorService : IDisposable
         _servers = servers;
         foreach (var server in _servers)
         {
-            server.DiskLimits = _diskLimits();
-            var docker = _docker();
-            docker = docker with { Show = docker.Show && server.ShowsDocker };
-            if (_connections.TryGetValue(server.Alias, out var connection))
-            {
-                connection.SetDocker(docker);
-            }
-            else
-            {
-                _connections[server.Alias] = new ServerConnection(server, _launcher, _time, _viewers.Count > 0, docker,
-                    () => Changed?.Invoke(), () => ReadingChanged?.Invoke(server));
-            }
+            Connect(server);
+        }
+    }
+
+    /// <summary>Connect to a server that isn't connected to yet, and pass on what the settings say about it.</summary>
+    private void Connect(Server server)
+    {
+        server.DiskLimits = _diskLimits();
+        var docker = _docker();
+        docker = docker with { Show = docker.Show && server.ShowsDocker };
+        if (_connections.TryGetValue(server.Alias, out var connection))
+        {
+            connection.SetDocker(docker);
+        }
+        else
+        {
+            _connections[server.Alias] = new ServerConnection(server, _launcher, _time, _viewers.Count > 0, docker,
+                () => Changed?.Invoke(), () => ReadingChanged?.Invoke(server));
         }
     }
 
     /// <summary>Show or hide this PC, as the settings say.</summary>
     private void ApplyThisPc()
     {
-        if (ThisPc is { } shown)
+        if (_showThisPc() && ThisPc == null)
         {
-            shown.DiskLimits = _diskLimits();
+            ThisPc = new Server(null);
+            if (_machine != null)
+            {
+                var pc = ThisPc;
+                _thisPcReader = new ThisPcReader(pc, _machine, _time, _viewers.Count > 0, () => ReadingChanged?.Invoke(pc), () => Changed?.Invoke());
+            }
         }
-
-        if (_showThisPc() == (ThisPc != null))
+        else if (!_showThisPc() && ThisPc != null)
         {
-            return;
-        }
-
-        if (ThisPc != null)
-        {
+            Disconnect(ThisPc);
             _thisPcReader?.Dispose();
             _thisPcReader = null;
             ThisPc = null;
+        }
+
+        if (ThisPc is not { } shown)
+        {
             return;
         }
 
-        var pc = new Server(null) { DiskLimits = _diskLimits() };
-        _thisPcReader = new ThisPcReader(pc, _machine, _time, _viewers.Count > 0, () => ReadingChanged?.Invoke(pc), () => Changed?.Invoke());
-        ThisPc = pc;
+        shown.DiskLimits = _diskLimits();
+        if (_machine == null)
+        {
+            Connect(shown);
+        }
     }
 
     private void Disconnect(Server server)
@@ -420,7 +435,18 @@ public sealed class ServerMonitorService : IDisposable
         _watcher.Created += OnFileEvent;
         _watcher.Deleted += OnFileEvent;
         _watcher.Renamed += OnFileEvent;
-        _watcher.EnableRaisingEvents = true;
+        try
+        {
+            _watcher.EnableRaisingEvents = true;
+        }
+        catch (IOException e)
+        {
+            // Linux allows each user a number of these, which editors and sync tools can use up. The app then only
+            // knows of its own changes, and the next server the user adds tries again.
+            Logger.Warn(e, "Can't follow changes to the .ssh folder");
+            _watcher.Dispose();
+            _watcher = null;
+        }
     }
 
     private async Task OnFilesChangedAsync()

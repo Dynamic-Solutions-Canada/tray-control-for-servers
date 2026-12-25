@@ -29,6 +29,7 @@ return Run(
     ("confirming an identity in a terminal reconnects the server", KnownHostsChange),
     ("an unreadable config keeps the last list", Unreadable),
     ("this PC comes first, is read at the same pace, and never through ssh", ThisPc),
+    ("without counters of its own, this PC is read like a server", ThisPcLikeAServer),
     ("containers are listed beside the readings, and hidden by either switch", Containers),
     ("updates are looked for only when asked to, once a day, and again on request", ImageUpdates),
     ("a Docker that never answers holds nothing up", SilentDocker),
@@ -97,6 +98,29 @@ static async Task ThisPc()
     rig.Service.SettingsChanged();
     await Until(() => rig.Service.ThisPc?.Reading != null, "readings after it is shown again");
     Check(rig.Ssh.Attempts.All(alias => alias == "a"), "ssh was never asked for it");
+}
+
+static async Task ThisPcLikeAServer()
+{
+    using var rig = new Rig(hasMachine: false, ["a"]) { ShowThisPc = true };
+    rig.Ssh.Job = _ => OneContainer("running");
+    rig.Service.Start();
+    var pc = rig.Service.ThisPc!;
+    await Until(() => pc.Reading != null && pc.Docker != null, "figures and containers through the launcher");
+    Check(pc.IsThisPc && rig.Names == "a", "still not one of the servers");
+
+    rig.Ssh.Errors[Server.ThisPcAlias] = "";
+    rig.Ssh.Open[Server.ThisPcAlias].End(1, "");
+    await Until(() => pc.State == ServerState.Failed, "its shell ended");
+    rig.Ssh.Errors.Clear();
+    rig.Service.Retry(Server.ThisPcAlias);
+    await Until(() => pc.State == ServerState.Online, "back after a retry");
+
+    var channel = rig.Ssh.Open[Server.ThisPcAlias];
+    rig.ShowThisPc = false;
+    rig.Service.SettingsChanged();
+    Check(rig.Service.ThisPc == null, "hidden");
+    await Until(() => channel.IsDisposed, "its shell closed");
 }
 
 static string[] OneContainer(string state) =>
@@ -336,10 +360,10 @@ static async Task DoneThenLost()
     rig.Service.Start();
     var server = rig.Service.Find("a")!;
     await Until(() => server.Docker?.Containers.Count == 1, "a list");
-    int Jobs() => rig.Ssh.Open["a"].Jobs.Count;
     rig.Service.Act("a", DockerAction.OnContainer(DockerVerb.Restart, server.Docker!.Containers[0]));
-    int before = Jobs();
-    await Until(() => isOver && Jobs() > before, "the list was asked for");
+
+    // The next job only starts once the action's answer has been read.
+    await Until(() => isOver && !rig.Ssh.Open["a"].Jobs[^1].Contains("@done"), "the list was asked for");
     Check(server.DockerOperations.Values.Single().IsRunning, "busy until the list is new");
     rig.Ssh.Open["a"].End(255, "Connection reset by peer");
     await Until(() => server.DockerOperations.Count == 0, "no result to close");
@@ -662,12 +686,17 @@ internal sealed class FakeMachine : TrayControlForServers.Services.ThisPc.IMachi
 
 internal sealed class Rig : IDisposable
 {
-    public Rig(params string[] added)
+    public Rig(params string[] added) : this(hasMachine: true, added)
+    {
+    }
+
+    /// <param name="hasMachine">False to read this PC like a server.</param>
+    public Rig(bool hasMachine, string[] added)
     {
         Added = [.. added.Select(name => new AddedServer(name))];
         Store = new SshConfigStore(Directory.CreateTempSubdirectory("connection-test").FullName);
         File.WriteAllText(Store.ConfigPath, "Host a\n  HostName 1\nHost b\n  HostName 2\nHost c\n  HostName 3\n");
-        Service = new ServerMonitorService(Store, Ssh, () => Added, () => Saves++, Machine, () => ShowThisPc, () => Docker, () => DiskLimits, new FastTime());
+        Service = new ServerMonitorService(Store, Ssh, () => Added, () => Saves++, hasMachine ? Machine : null, () => ShowThisPc, () => Docker, () => DiskLimits, new FastTime());
     }
 
     public FakeSsh Ssh { get; } = new();

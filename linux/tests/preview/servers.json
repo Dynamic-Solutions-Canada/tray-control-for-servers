@@ -1,0 +1,143 @@
+{
+  "servers": {
+    "web": {
+      "os": "Ubuntu 26.04.1 LTS",
+      "cores": 4,
+      "memoryGb": 8,
+      "cpu": 34,
+      "memory": 58,
+      "diskBusy": 14,
+      "readMb": 0.4,
+      "writeMb": 2.1,
+      "receivedMb": 3.2,
+      "sentMb": 42,
+      "containers": [
+        {
+          "stack": "proxy",
+          "service": "traefik",
+          "image": "traefik:v3",
+          "health": "healthy"
+        },
+        {
+          "stack": "shop",
+          "service": "app",
+          "image": "registry.example.com/shop/storefront-application:2026.12",
+          "hasUpdate": true
+        },
+        {
+          "stack": "shop",
+          "service": "db",
+          "image": "postgres:18",
+          "health": "healthy",
+          "hasUpdate": true
+        },
+        {
+          "stack": "shop",
+          "service": "worker",
+          "image": "registry.example.com/shop/worker:2026.12",
+          "state": "restarting",
+          "restarts": 14
+        },
+        {
+          "stack": "mail",
+          "service": "smtp",
+          "image": "mailserver:15",
+          "health": "unhealthy"
+        },
+        {
+          "stack": "wiki",
+          "service": "app",
+          "image": "outline:1",
+          "state": "exited"
+        }
+      ],
+      "partitions": [
+        {
+          "path": "/",
+          "usedGb": 40,
+          "freeGb": 60
+        },
+        {
+          "path": "/mnt/a-rather-long-name-for-a-backup-volume/with/folders",
+          "usedGb": 1840,
+          "freeGb": 36
+        },
+        {
+          "path": "/var/lib/docker",
+          "usedGb": 80,
+          "freeGb": 20
+        }
+      ]
+    },
+    "database": {
+      "os": "Debian GNU/Linux 13 (trixie)",
+      "cores": 8,
+      "memoryGb": 32,
+      "cpu": 47,
+      "memory": 86,
+      "diskBusy": 62,
+      "readMb": 38,
+      "writeMb": 22,
+      "receivedMb": 1.8,
+      "sentMb": 4.6,
+      "partitions": [
+        {
+          "path": "/",
+          "usedGb": 20,
+          "freeGb": 30
+        },
+        {
+          "path": "/data",
+          "usedGb": 485,
+          "freeGb": 15
+        }
+      ]
+    },
+    "media": {
+      "os": "Ubuntu 26.04.1 LTS",
+      "cores": 6,
+      "memoryGb": 16,
+      "cpu": 12,
+      "memory": 42,
+      "diskBusy": 27,
+      "readMb": 6.5,
+      "writeMb": 0.1,
+      "receivedMb": 0.2,
+      "sentMb": 6.8,
+      "containers": [
+        {
+          "stack": "media",
+          "service": "jellyfin",
+          "image": "jellyfin/jellyfin:latest",
+          "health": "healthy",
+          "hasUpdate": true
+        }
+      ],
+      "linkMegabits": -1
+    },
+    "backup": {
+      "os": "Debian GNU/Linux 13 (trixie)",
+      "cores": 2,
+      "memoryGb": 4,
+      "cpu": 6,
+      "memory": 23,
+      "diskBusy": 4,
+      "readMb": 0,
+      "writeMb": 0.3,
+      "receivedMb": 0.3,
+      "sentMb": 0
+    },
+    "staging": {
+      "os": null,
+      "cores": 2,
+      "memoryGb": 4,
+      "cpu": 5,
+      "memory": 30,
+      "diskBusy": 2,
+      "readMb": 0,
+      "writeMb": 0.1,
+      "receivedMb": 0.1,
+      "sentMb": 0.1
+    }
+  }
+}

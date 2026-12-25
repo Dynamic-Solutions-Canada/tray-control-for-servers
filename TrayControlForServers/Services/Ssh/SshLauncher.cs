@@ -13,39 +13,6 @@ public sealed class SshLauncher : ISshLauncher
 {
     private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
 
-    /// <summary>
-    /// Options for a connection nobody is sitting at. They come before the user's config, so they win over it.
-    /// </summary>
-    private static readonly string[] BackgroundOptions =
-    [
-        // Fail instead of asking for a password, and never accept a server's identity by itself.
-        "BatchMode=yes",
-        "StrictHostKeyChecking=yes",
-        "UpdateHostKeys=no",
-
-        // Give up on a silent server: 10 s to connect, then after three unanswered checks 5 s apart.
-        "ConnectTimeout=10",
-        "ServerAliveInterval=5",
-        "ServerAliveCountMax=3",
-
-        // Readings repeat almost entirely, so this cuts them to about a tenth.
-        "Compression=yes",
-
-        // Whatever the config sets up for the user's own sessions must not happen in the background too.
-        "ClearAllForwardings=yes",
-        "ForwardAgent=no",
-        "ForwardX11=no",
-        "PermitLocalCommand=no",
-        "RemoteCommand=none",
-        "RequestTTY=no",
-        "SessionType=default",
-        "StdinNull=no",
-        "ForkAfterAuthentication=no",
-        "ControlMaster=no",
-        "ControlPath=none",
-        "LogLevel=ERROR",
-    ];
-
     /// <summary>Windows' ssh.exe, or another one on PATH, or null.</summary>
     private static string? FindSsh()
     {
@@ -65,7 +32,7 @@ public sealed class SshLauncher : ISshLauncher
     public ISshChannel Open(string alias, string remoteCommand)
     {
         string ssh = FindSsh() ?? throw new SshMissingException();
-        string options = string.Join(' ', BackgroundOptions.Select(o => "-o " + o));
+        string options = string.Join(' ', SshOptions.Background.Select(o => "-o " + o));
 
         // The script holds no quotes or backslashes (ProbeScript), and "--" keeps the name from being an option.
         return new SshProcess(ssh, $"\"{ssh}\" -T {options} -- {Quote(alias)} \"{remoteCommand}\"");

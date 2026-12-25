@@ -143,16 +143,16 @@ public sealed class SshConfigStore
     }
 
     /// <summary>
-    /// Swap in the new contents, keeping the old file as <see cref="BackupPath"/>. File.Replace also keeps
-    /// the file's permissions, which ssh checks before it will use a config.
+    /// Swap in the new contents, keeping the old file as <see cref="BackupPath"/>. The file's permissions stay, as ssh
+    /// checks them before it will use a config: on Windows File.Replace keeps them, elsewhere the new file gets them.
     /// </summary>
     private void Replace(string path, byte[] contents, bool exists)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        CreatePrivateFolder(Path.GetDirectoryName(path)!);
         string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            File.WriteAllBytes(temp, contents);
+            WriteAs(temp, contents, likeFile: exists ? path : null);
             if (exists)
             {
                 File.Copy(path, BackupPath, overwrite: true);
@@ -166,6 +166,41 @@ public sealed class SshConfigStore
         finally
         {
             File.Delete(temp);
+        }
+    }
+
+    /// <summary>Make the folder if it isn't there. Where permissions are modes, ssh wants its folder closed to others.</summary>
+    private static void CreatePrivateFolder(string folder)
+    {
+        if (OperatingSystem.IsWindows() || Directory.Exists(folder))
+        {
+            Directory.CreateDirectory(folder);
+        }
+        else
+        {
+            Directory.CreateDirectory(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+    }
+
+    /// <summary>Write a new file that nobody else can open at any moment, then give it the permissions of the one it replaces.</summary>
+    /// <param name="likeFile">The file to copy permissions from, or null to leave it private.</param>
+    private static void WriteAs(string path, byte[] contents, string? likeFile)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            File.WriteAllBytes(path, contents);
+            return;
+        }
+
+        var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite };
+        using (var file = new FileStream(path, options))
+        {
+            file.Write(contents);
+        }
+
+        if (likeFile != null)
+        {
+            File.SetUnixFileMode(path, File.GetUnixFileMode(likeFile));
         }
     }
 }

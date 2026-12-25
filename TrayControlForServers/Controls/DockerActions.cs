@@ -4,6 +4,7 @@ using WinUIAppKit.Localization;
 using WinUIAppKit.Windowing;
 using TrayControlForServers.Models;
 using TrayControlForServers.Services.Docker;
+using TrayControlForServers.Services.Presentation;
 
 namespace TrayControlForServers.Controls;
 
@@ -39,7 +40,7 @@ public static class DockerActions
                 items.Add(new MenuFlyoutSeparator());
             }
 
-            items.Add(RowMenu.Item(DockerVisuals.VerbKey(verb), verb + "Item", isBusy ? null : () => act(verb)));
+            items.Add(RowMenu.Item(DockerText.VerbKey(verb), verb + "Item", isBusy ? null : () => act(verb)));
         }
 
         return RowMenu.Button(name, automationId, items);
@@ -61,13 +62,7 @@ public static class DockerActions
             return false;
         }
 
-        bool stops = action.Verb == DockerVerb.Stop;
-        string affected = action.IsWholeStack
-            ? UiText.Format("docker.affected", ("names", string.Join(", ", action.Containers.Select(c => c.ShortName)))) + "\n\n"
-            : "";   // the title names the only one
-        return await ConfirmDialog.ConfirmAsync(window,
-            UiText.Format(stops ? "docker.stop-title" : "docker.recreate-title", ("name", action.Target)),
-            affected + UiText.Get(stops ? "docker.stop-body" : "docker.recreate-body"),
-            UiText.Get(DockerVisuals.VerbKey(action.Verb)));
+        var (title, body, button) = DockerText.Confirmation(action);
+        return await ConfirmDialog.ConfirmAsync(window, title, body, button);
     }
 }

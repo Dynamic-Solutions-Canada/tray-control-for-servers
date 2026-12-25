@@ -8,7 +8,7 @@ using TrayControlForServers.Controls;
 using TrayControlForServers.Models;
 using TrayControlForServers.Services;
 using TrayControlForServers.Services.Config;
-using TrayControlForServers.Services.Metrics;
+using TrayControlForServers.Services.Presentation;
 using TrayControlForServers.Services.Ssh;
 
 namespace TrayControlForServers.Pages;
@@ -82,17 +82,18 @@ public sealed partial class ServerPage : LivePage
             return;
         }
 
-        TitleText.Text = ServerVisuals.Name(server);
+        TitleText.Text = ServerText.Name(server);
         BadgeHost.Content = ServerVisuals.Badge(server);
-        StateText.Text = ServerVisuals.StateText(server);
+        StateText.Text = ServerText.StateText(server);
         DetailText.Text = server.Failure?.Message.Text ?? (server.State == ServerState.Online ? server.Info?.OsName ?? "" : "");
         DetailText.Visibility = Shown(DetailText.Text.Length > 0);
         RetryButton.Visibility = Shown(server.State == ServerState.Failed);
 
-        CpuCard.SetText(UiText.Get("usage.cpu"), UiText.Get("usage.cpu-tip"));
-        MemoryCard.SetText(UiText.Get("usage.memory"), UiText.Get("usage.memory-tip"));
-        DiskCard.SetText(UiText.Get("usage.disk"), UiText.Get("usage.disk-tip"));
-        NetworkCard.SetText(UiText.Get("usage.network"), UiText.Get("usage.network-tip"));
+        for (int i = 0; i < Cards.Length; i++)
+        {
+            Cards[i].SetText(UiText.Get(UsageDetail.LabelKeys[i]), UiText.Get(ServerFigure.TipKeys[i]));
+        }
+
         UsageSection.Visibility = Shown(server.State == ServerState.Online);
         ShowUsage(server);
         StorageSection.Visibility = Shown(server.Partitions.Count > 0);
@@ -125,41 +126,15 @@ public sealed partial class ServerPage : LivePage
     private void ShowUsage(Server server)
     {
         LinkSpeedPrompt.Visibility = Shown(server.HasUnknownLinkSpeed && server.LinkMegabits == null);
-        var history = server.History.Readings;
-        if (server.Reading is not { } now)
+        foreach (var (card, detail) in Cards.Zip(UsageDetail.AllOf(server)))
         {
-            foreach (var card in new[] { CpuCard, MemoryCard, DiskCard, NetworkCard })
-            {
-                card.Show("…", "", [], 1);
-            }
-
-            return;
+            card.Show(detail.Value, detail.Caption, detail.Values, detail.SecondCaption, detail.SecondValues, detail.Top);
+            card.ShowLevel(detail.Level);
         }
-
-        CpuCard.Show(ServerVisuals.Percent(now.CpuPercent), UiText.Plural("usage.processors", (long)Math.Ceiling(now.Processors)),
-            Values(history, r => r.CpuPercent), 100);
-        MemoryCard.Show(ServerVisuals.Percent(now.MemoryPercent),
-            UiText.Format("usage.of", ("used", ServerVisuals.Size(now.MemoryUsedBytes)), ("total", ServerVisuals.Size(now.MemoryTotalBytes))),
-            Values(history, r => r.MemoryPercent), 100);
-        ShowRates(DiskCard, "usage.read", "usage.write", now.DiskReadPerSecond, now.DiskWritePerSecond,
-            Values(history, r => r.DiskReadPerSecond), Values(history, r => r.DiskWritePerSecond));
-        ShowRates(NetworkCard, "usage.received", "usage.sent", now.NetworkReceivedPerSecond, now.NetworkSentPerSecond,
-            Values(history, r => r.NetworkReceivedPerSecond), Values(history, r => r.NetworkSentPerSecond));
-        DiskCard.ShowLevel(ServerVisuals.DiskLevel(now));
-        NetworkCard.ShowLevel(ServerVisuals.NetworkLevel(now, server.LinkMegabits));
     }
 
-    /// <summary>Two rates have no natural maximum, so their graph spans the minute's peak, with a floor.</summary>
-    private static void ShowRates(UsageCard card, string firstKey, string secondKey, double first, double second, List<double> firsts, List<double> seconds)
-    {
-        double peak = Math.Max(firsts.Max(), seconds.Max());
-        card.Show(ServerVisuals.Rate(first + second),
-            UiText.Format(firstKey, ("rate", ServerVisuals.Rate(first))), firsts,
-            UiText.Format(secondKey, ("rate", ServerVisuals.Rate(second))), seconds,
-            Math.Max(peak, ServerFigures.MinimumRateScale));
-    }
-
-    private static List<double> Values(IReadOnlyList<ServerReading> history, Func<ServerReading, double> value) => [.. history.Select(value)];
+    /// <summary>In the order of <see cref="UsageDetail.AllOf"/>.</summary>
+    private UsageCard[] Cards => [CpuCard, MemoryCard, DiskCard, NetworkCard];
 
     /// <param name="host">Its entry in the SSH config, or null for this PC, which has none to show.</param>
     private void ShowConnection(SshHost? host)

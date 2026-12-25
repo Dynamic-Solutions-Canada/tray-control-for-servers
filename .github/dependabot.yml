@@ -1,7 +1,7 @@
 version: 2
 
 # Weekly, grouped updates (HYG-8). Versions live in the root Directory.Packages.props (central package
-# management); the harness under tests/ has no package references. The shared versions it imports from
+# management), and the Linux app's Python packages in linux/packaging/. The shared versions it imports from
 # winui-app-kit (Windows App SDK, NLog, CommunityToolkit.Mvvm) move with a kit tag, not here, so they
 # are ignored below.
 
@@ -10,6 +10,8 @@ updates:
     directories:
       - "/"
       - "/TrayControlForServers"
+      - "/linux/core"
+      - "/tests/TrayControlForServers.Core.Tests"
     schedule:
       interval: weekly
     groups:
@@ -26,6 +28,28 @@ updates:
       - dependency-name: Microsoft.WindowsAppSDK
       - dependency-name: NLog
       - dependency-name: CommunityToolkit.Mvvm
+
+  - package-ecosystem: pip
+    directory: "/linux/packaging"
+    schedule:
+      interval: weekly
+    groups:
+      pip:
+        patterns: ["*"]
+      pip-security:
+        applies-to: security-updates
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  # The image that builds the AppImage. Its Debian version decides the oldest system the app runs on, so only fixes
+  # within Debian 12 are proposed.
+  - package-ecosystem: docker
+    directory: "/linux/packaging"
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: debian
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: "/"

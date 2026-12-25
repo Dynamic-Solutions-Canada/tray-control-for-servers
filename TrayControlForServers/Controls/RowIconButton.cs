@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using WinUIAppKit.Localization;
 using TrayControlForServers.Models;
+using TrayControlForServers.Services.Presentation;
 
 namespace TrayControlForServers.Controls;
 
@@ -29,7 +30,7 @@ public static class RowIconButton
     /// </param>
     /// <param name="idPrefix">What its automation id starts with; the server's SSH name follows.</param>
     public static Button Build(Server server, FontIcon icon, string nameKey, string idPrefix) =>
-        Build(icon, UiText.Format(nameKey, ("name", ServerVisuals.Name(server))), idPrefix + server.Alias);
+        Build(icon, UiText.Format(nameKey, ("name", ServerText.Name(server))), idPrefix + server.Alias);
 
     /// <param name="name">Its tooltip and accessible name, different from its neighbours'.</param>
     public static Button Build(FontIcon icon, string name, string automationId)

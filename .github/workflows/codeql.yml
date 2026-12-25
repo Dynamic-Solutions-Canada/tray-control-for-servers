@@ -38,6 +38,9 @@ jobs:
             build-mode: none
           - language: actions
             build-mode: none
+          # The Linux app's interface (linux/).
+          - language: python
+            build-mode: none
 
     steps:
       # Submodules too, so calls into winui-app-kit and the promo page resolve during extraction;

@@ -8,6 +8,7 @@ using TrayControlForServers.Controls;
 using TrayControlForServers.Models;
 using TrayControlForServers.Services;
 using TrayControlForServers.Services.Docker;
+using TrayControlForServers.Services.Presentation;
 
 namespace TrayControlForServers.Windows;
 
@@ -110,7 +111,7 @@ public sealed partial class ServersFlyout : Window
         Layouts.Visibility = _service.Listed.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         // With no rows the list's own message already says so; don't repeat it in the footer.
-        StatusText.Text = _service.Servers.Count == 0 ? "" : ServerVisuals.StatusLine(_service);
+        StatusText.Text = _service.Servers.Count == 0 ? "" : OverallStatus.Line(_service);
     }
 
     private void OpenServer(Server server)

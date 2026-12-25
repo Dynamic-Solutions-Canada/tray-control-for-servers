@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using WinUIAppKit.Localization;
 using TrayControlForServers.Services.Docker;
+using TrayControlForServers.Services.Presentation;
 
 namespace TrayControlForServers.Controls;
 
@@ -51,7 +52,7 @@ public sealed class DockerOperationView
     /// <summary>Show how far it is, in place.</summary>
     public void Refresh()
     {
-        _title.Text = $"{_operation.Action.Target}  ·  {DockerVisuals.OperationText(_operation)}";
+        _title.Text = $"{_operation.Action.Target}  ·  {DockerText.OperationText(_operation)}";
         foreach (var step in _operation.Steps.Skip(_rows.Count))
         {
             var row = new StepRow(step);
@@ -150,13 +151,13 @@ public sealed class DockerOperationView
             bool failed = _step.Phase == StepPhase.Failed;
             _icon.Glyph = failed ? FailedGlyph : _step.Phase == StepPhase.Done ? DoneGlyph : "";
             _icon.Foreground = ServerVisuals.Brush(failed ? "SystemFillColorCriticalBrush" : "SystemFillColorSuccessBrush");
-            _state.Text = DockerVisuals.StepText(_step);
+            _state.Text = DockerText.StepText(_step);
 
             var percent = _step.Percent;
             _bar.Visibility = _step.IsImage ? Visibility.Visible : Visibility.Collapsed;
             _bar.IsIndeterminate = percent == null && _step.Phase == StepPhase.Downloading;
             _bar.Value = percent ?? 0;
-            _percent.Text = percent is { } p ? ServerVisuals.Percent(p) : "";
+            _percent.Text = percent is { } p ? ServerText.Percent(p) : "";
         }
 
         private static TextBlock Caption() => new()

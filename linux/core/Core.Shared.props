@@ -1,0 +1,22 @@
+<Project>
+  <!-- What the core takes from the Windows app and the kit, unchanged. Its tests import this too. -->
+  <PropertyGroup>
+    <App>$(MSBuildThisFileDirectory)../../TrayControlForServers</App>
+    <AppKit>$(MSBuildThisFileDirectory)../../external/winui-app-kit/WinUIAppKit</AppKit>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(App)/Models/*.cs" LinkBase="Linked/Models" />
+    <Compile Include="$(App)/Services/**/*.cs" LinkBase="Linked/Services"
+             Exclude="$(App)/Services/Ssh/SshLauncher.cs;$(App)/Services/Ssh/SshProcess.cs;$(App)/Services/Ssh/DemoSsh.cs;$(App)/Services/ThisPc/WindowsMachine.cs" />
+    <Compile Include="$(App)/ViewModels/UserSettings.cs;$(App)/Classes/SettingsMigrations.cs;$(App)/Classes/AppLanguages.cs" LinkBase="Linked" />
+    <Compile Include="$(AppKit)/Localization/LocalizedMessage.cs;$(AppKit)/Localization/SupportedLanguages.cs;$(AppKit)/Localization/TextCatalogs.cs" LinkBase="Linked/Kit" />
+    <Compile Include="$(AppKit)/Settings/JsonSettingsStore.cs;$(AppKit)/Settings/AtomicFile.cs" LinkBase="Linked/Kit" />
+  </ItemGroup>
+
+  <!-- The app's wording, the kit's shared labels, and what Linux says differently (Kit/UiText.cs). -->
+  <ItemGroup>
+    <EmbeddedResource Include="$(App)/Localization/Catalogs/*.json" LogicalName="App.%(Filename).json" />
+    <EmbeddedResource Include="$(AppKit)/Localization/Catalogs/*.json" LogicalName="Kit.%(Filename).json" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Catalogs/*.json" LogicalName="Linux.%(Filename).json" />
+  </ItemGroup>
+</Project>

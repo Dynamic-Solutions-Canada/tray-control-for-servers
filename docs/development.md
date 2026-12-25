@@ -3,6 +3,8 @@
 
 # Tray Control for Servers development
 
+This page is about the Windows app and what both apps share. The Linux version's building, data and checks are in [linux.md](linux.md).
+
 ## Prerequisites
 
 - Linux with this repository cloned on it, including submodules: clone with `--recurse-submodules`, or run `git submodule update --init` (the app builds on `external/winui-app-kit` and `external/promo`).
@@ -40,13 +42,13 @@ The app icon and MSIX images come from the SVG masters in `assets/brand/` (`icon
 - `npm run check:listing`: the Store listing text and the current version's release notes fit the Store's limits and match the README tagline.
 - `npm run check:screenshots`: the Store screenshots in `store-assets/microsoft/screenshots/` are winui-app-kit's renders of the raw test-VM captures in `store-assets/raw/microsoft/` (dark, 100% scale, window effects, the dark wallpaper, each with its `.json` sidecar), and their captions match `listings.json`. `npm run shots:render` re-crops them after a recapture; see `store-assets/README.md`.
 - `npm run check:hero`: the generated first Store screenshot in each listing locale is exactly what devkit draws from the tray list capture, the icon and the `heroHeadline` and `heroSubline` in `listings.json`. After changing any of them, run `npm run hero` and commit the output. The first run downloads devkit's pinned fonts (about 27 MB) into the user's cache.
-- `npm test`: every portable harness under `tests/`, found by winui-app-kit's `scripts/run-tests` without a hand-kept list. Each has a README saying what it covers and does not prove: the SSH config editor, the script and the figures made from it, the Docker and storage scripts and rules, the connection rules, and the settings file (the kit's real store and this app's schema steps, against real files).
+- `npm test`: every portable harness under `tests/`, found by winui-app-kit's `scripts/run-tests` without a hand-kept list. Each has a README saying what it covers and does not prove: the SSH config editor, the script and the figures made from it, the Docker and storage scripts and rules, the connection rules, the settings file (the kit's real store and this app's schema steps, against real files), and the Linux app's core. `tests/linux-interface.test.sh` runs the Linux interface's own checks in a container, so `npm test` needs Docker.
 
 Formatting and tests run through winui-app-kit's `scripts/dotnet`, which uses the .NET SDK pinned in `global.json` when it is installed and otherwise its Docker image, capped at 3 GB (`KIT_DOTNET_MEMORY`). Run them as a non-root user. Run `npm run validate` and `npm run verify:desktop` before finishing a change.
 
 ### CI
 
-`ci.yml` runs `npm run validate` on Linux for every push to `main` and every pull request. It also compiles the app on Windows for x64 and ARM64 (Debug, the same compile as `verify:desktop`) when app source, packaging, submodules or build configuration changed. `codeql.yml` scans the C# code and the workflows on each push, each pull request and weekly, leaving out `external/`. Dependabot proposes grouped NuGet and GitHub Actions updates weekly; the Windows App SDK and NLog move with winui-app-kit instead.
+`ci.yml` runs `npm run validate` on Linux for every push to `main` and every pull request. It also compiles the app on Windows for x64 and ARM64 (Debug, the same compile as `verify:desktop`) when app source, packaging, submodules or build configuration changed, and packages the Linux AppImage and starts it on the oldest supported systems (`linux-appimage.yml`) when anything it is made from changed. `codeql.yml` scans the C# and Python code and the workflows on each push, each pull request and weekly, leaving out `external/`. Dependabot proposes grouped NuGet, Python and GitHub Actions updates weekly, and fixes to the Debian 12 image that builds the AppImage; the Windows App SDK and NLog move with winui-app-kit instead.
 
 ### Manual checks in the installed app
 
@@ -90,7 +92,7 @@ Releases follow the `release` skill ([.agents/skills/release/SKILL.md](../.agent
 1. Write the notes for the new version as user-facing bullets in `release-notes/<version>.md`, plus one translated file per other wording catalog, and get them approved before anything else changes.
 2. Set `<Version>` in `Directory.Build.props`, run `npm run validate` and `npm run verify:desktop`, and commit the version and notes together as `Bump version to v<version>`.
 3. Tag `v<version>` (annotated) and push the branch and tag together.
-4. The "Build and Package" workflow (`build-msix.yml`) runs the gate, builds x64 and ARM64 packages as a check, and creates the GitHub Release from the notes. The Release carries no package: Tray Control for Servers is a paid Microsoft Store app, so the Store is the only download.
+4. The "Build and Package" workflow (`build-msix.yml`) runs the gate, builds x64 and ARM64 packages as a check, builds the Linux AppImage, and creates the GitHub Release from the notes, with the AppImage and `SHA256SUMS` attached. The Release carries no Windows package: that is a paid Microsoft Store app, so the Store is its only download.
 5. The same tag runs "Publish to Microsoft Store" (`store-publish.yml`): the gate, then winui-app-kit's reusable Store workflow builds both architectures, uploads them to Partner Center with each locale's "What's new" from the notes files, and stops at a draft (REL-7). Its summary names the draft ID.
 6. Submitting the draft for certification is a separate, deliberate step: run "Publish to Microsoft Store" manually on the same tag with `submit_draft` set to that ID and `no_commit` unchecked. A manual run with `dry_run` checks everything without any Store call.
 

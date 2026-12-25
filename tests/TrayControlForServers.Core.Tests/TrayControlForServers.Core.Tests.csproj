@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>TrayControlForServers.Tests</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- The core has a Main of its own, which this program calls when it is started as the core. -->
+    <StartupObject>TrayControlForServers.Tests.CoreTests</StartupObject>
+  </PropertyGroup>
+  <!-- The Linux core, linked unchanged, with everything it links itself. -->
+  <Import Project="../../linux/core/Core.Shared.props" />
+  <ItemGroup>
+    <Compile Include="../Shared/Harness.cs;../Shared/SingleThreadContext.cs" LinkBase="Shared" />
+    <Compile Include="../../linux/core/**/*.cs" Exclude="../../linux/core/bin/**;../../linux/core/obj/**" LinkBase="Core" />
+    <PackageReference Include="NLog" />
+  </ItemGroup>
+</Project>

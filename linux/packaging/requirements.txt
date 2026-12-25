@@ -1,0 +1,4 @@
+# What goes into the AppImage. Here rather than in the Dockerfile, so that Dependabot sees it (HYG-8).
+PySide6-Essentials==6.12.1
+shiboken6==6.12.1
+dbus-fast==5.2.0

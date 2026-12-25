@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using WinUIAppKit.Localization;
 using TrayControlForServers.Models;
+using TrayControlForServers.Services.Presentation;
 using TrayControlForServers.ViewModels;
 
 namespace TrayControlForServers.Controls;
@@ -43,9 +44,9 @@ public sealed partial class ServerRow : UserControl
             BorderThickness = new Thickness(0),
         };
         ClearButtonHighlight(open);
-        string attention = AttentionVisuals.Summary(server);
-        ToolTipService.SetToolTip(open, UiText.Format("row.details-tip", ("name", ServerVisuals.Name(server))) + (attention.Length > 0 ? "\n" + attention : ""));
-        AutomationProperties.SetName(open, $"{ServerVisuals.Name(server)}, {ServerVisuals.StateText(server)}{(attention.Length > 0 ? ", " + attention : "")}");
+        string attention = AttentionItem.Summary(server);
+        ToolTipService.SetToolTip(open, UiText.Format("row.details-tip", ("name", ServerText.Name(server))) + (attention.Length > 0 ? "\n" + attention : ""));
+        AutomationProperties.SetName(open, $"{ServerText.Name(server)}, {ServerText.StateText(server)}{(attention.Length > 0 ? ", " + attention : "")}");
         AutomationProperties.SetAutomationId(open, "ServerRow_" + server.Alias);
         open.Click += (_, _) => onOpen();
 
@@ -107,7 +108,7 @@ public sealed partial class ServerRow : UserControl
     public static Grid TableHeading()
     {
         var labels = new Grid { ColumnSpacing = ServerFigures.TableSpacing };
-        foreach (string key in ServerFigures.LabelKeys)
+        foreach (string key in ServerFigure.LabelKeys)
         {
             var label = new TextBlock
             {
@@ -154,7 +155,7 @@ public sealed partial class ServerRow : UserControl
         var dot = ServerVisuals.StatusDot(server);
         var text = new TextBlock
         {
-            Text = ServerVisuals.Name(server),
+            Text = ServerText.Name(server),
             MaxLines = mostLines,
             TextWrapping = mostLines > 1 ? TextWrapping.Wrap : TextWrapping.NoWrap,
             Style = ServerVisuals.Style("BodyStrongTextBlockStyle"),
@@ -177,19 +178,14 @@ public sealed partial class ServerRow : UserControl
     }
 
     /// <summary>What the row says without figures: the reason it can't be read, or the state and address.</summary>
-    private static TextBlock StateLine(Server server)
+    private static TextBlock StateLine(Server server) => new()
     {
-        string text = server.Failure?.Message.Text
-            ?? (server.Host?.Settings.HostName is { } address ? $"{ServerVisuals.StateText(server)}  ·  {address}" : ServerVisuals.StateText(server));
-        return new TextBlock
-        {
-            Text = text,
-            Style = ServerVisuals.Style("CaptionTextBlockStyle"),
-            Foreground = ServerVisuals.Brush("TextFillColorSecondaryBrush"),
-            TextWrapping = TextWrapping.Wrap,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-    }
+        Text = ServerText.StateLine(server),
+        Style = ServerVisuals.Style("CaptionTextBlockStyle"),
+        Foreground = ServerVisuals.Brush("TextFillColorSecondaryBrush"),
+        TextWrapping = TextWrapping.Wrap,
+        VerticalAlignment = VerticalAlignment.Center,
+    };
 
     // ── Layouts ─────────────────────────────────────────────────────────
     private static Grid TableGrid() => new()

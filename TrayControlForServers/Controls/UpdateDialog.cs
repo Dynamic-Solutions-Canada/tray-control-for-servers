@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 using WinUIAppKit.Localization;
 using TrayControlForServers.Models;
 using TrayControlForServers.Services.Docker;
+using TrayControlForServers.Services.Presentation;
 
 namespace TrayControlForServers.Controls;
 
@@ -19,8 +20,8 @@ public static class UpdateDialog
     /// <returns>One action per stack; none when the user cancelled.</returns>
     public static async Task<IReadOnlyList<DockerAction>> AskAsync(Window window, Server server)
     {
-        var stacks = server.Docker?.Stacks.Where(s => s.Updates > 0).OrderBy(s => s.Name.Length == 0).ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase).ToList() ?? [];
-        if (stacks.Count == 0 || FormDialog.Create(window, UiText.Format("update.title", ("name", ServerVisuals.Name(server)))) is not { } dialog)
+        var stacks = UpdateChoice.ByStack(server.Docker, stack => server.DockerOperations.TryGetValue(stack, out var operation) && operation.IsUnderWay);
+        if (stacks.Count == 0 || FormDialog.Create(window, UiText.Format("update.title", ("name", ServerText.Name(server)))) is not { } dialog)
         {
             return [];
         }
@@ -58,10 +59,9 @@ public static class UpdateDialog
         var top = new StackPanel { Spacing = 8 };
         top.Children.Add(new TextBlock { Text = UiText.Get("update.body"), TextWrapping = TextWrapping.Wrap });
         AddGroup(top, UiText.Get("update.select-all"), all, "UpdateAll");
-        foreach (var stack in stacks)
+        foreach (var (stack, offered) in stacks)
         {
-            bool isBusy = server.DockerOperations.TryGetValue(stack.Name, out var operation) && operation.IsUnderWay;
-            var choices = stack.Containers.Where(c => c.HasUpdate).GroupBy(c => c.ShortName).Select(copies => BuildChoice([.. copies], isBusy)).ToList();
+            var choices = offered.Select(BuildChoice).ToList();
             AddGroup(list, stack.Name.Length > 0 ? stack.Name : UiText.Get("docker.no-stack"), choices, "UpdateStack_" + stack.Name).Margin = new Thickness(0, list.Children.Count == 0 ? 0 : 10, 0, 0);
             foreach (var choice in choices)
             {
@@ -79,30 +79,20 @@ public static class UpdateDialog
             : [];
     }
 
-    /// <summary>
-    /// One service, with all of its containers, because compose replaces them together. It is picked from the start unless updating would do more than that: one that is stopped gets started.
-    /// One the app can't update is listed with the reason, as its update would otherwise seem forgotten.
-    /// </summary>
-    /// <param name="copies">The service's containers, usually one; or a single container without a service.</param>
-    private static Choice BuildChoice(IReadOnlyList<DockerContainer> copies, bool isBusy)
+    /// <summary>The check box of one choice, with its image and what there is to know about it.</summary>
+    private static Choice BuildChoice(UpdateChoice choice)
     {
-        var container = copies[0];
-        bool canUpdate = copies.All(DockerAction.CanUpdate), isActive = copies.All(c => c.IsActive);
-        string? note = isBusy ? "update.busy"
-            : !canUpdate ? "update.no-files"
-            : !isActive ? "update.stopped"
-            : null;
-        var texts = new StackPanel { Children = { new TextBlock { Text = copies.Count > 1 ? $"{container.ShortName}  ×{copies.Count}" : container.ShortName, TextTrimming = TextTrimming.CharacterEllipsis }, Caption(container.Image) } };
-        if (note != null)
+        string note = choice.NoteKey == null ? "" : UiText.Get(choice.NoteKey);
+        var texts = new StackPanel { Children = { new TextBlock { Text = choice.Title, TextTrimming = TextTrimming.CharacterEllipsis }, Caption(choice.Image) } };
+        if (note.Length > 0)
         {
-            texts.Children.Add(Caption(UiText.Get(note)));
+            texts.Children.Add(Caption(note));
         }
 
-        bool canPick = !isBusy && canUpdate;
-        var box = new CheckBox { Content = texts, IsEnabled = canPick, IsChecked = canPick && isActive, Margin = new Thickness(28, 0, 0, 0) };
-        AutomationProperties.SetName(box, string.Join(", ", new[] { container.FullName, container.Image, note == null ? "" : UiText.Get(note) }.Where(t => t.Length > 0)));
-        AutomationProperties.SetAutomationId(box, "Update_" + container.Name);
-        return new Choice(copies, box);
+        var box = new CheckBox { Content = texts, IsEnabled = choice.CanPick, IsChecked = choice.IsPicked, Margin = new Thickness(28, 0, 0, 0) };
+        AutomationProperties.SetName(box, string.Join(", ", new[] { choice.FullName, choice.Image, note }.Where(t => t.Length > 0)));
+        AutomationProperties.SetAutomationId(box, "Update_" + choice.Id);
+        return new Choice(choice.Containers, box);
     }
 
     private static void Pick(IEnumerable<Choice> choices, bool pick)

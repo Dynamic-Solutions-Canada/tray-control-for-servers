@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The Linux app's core: everything but the interface. It is the Windows app's portable code, linked unchanged, with
+    what only Linux needs beside it. The interface (linux/tray_control) starts it and talks to it over its input and
+    output; Protocol/ has the messages.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>tray-control-core</AssemblyName>
+    <RootNamespace>TrayControlForServers.Core</RootNamespace>
+    <PlatformTarget>x64</PlatformTarget>
+
+    <!-- One file without a runtime to install. Language data (ICU) would double its size and is only needed for the
+         decimal sign, which the interface passes on (see Program.cs). -->
+    <RuntimeIdentifier>linux-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <PublishTrimmed>true</PublishTrimmed>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <DebugType>embedded</DebugType>
+
+    <!-- The kit's settings store asks for a serializer by type at run time. It gets the generated one through its
+         options (CoreSettings.cs), which the analyzer can't see. -->
+    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+  </PropertyGroup>
+
+  <Import Project="Core.Shared.props" />
+
+  <!-- Pretend servers for screenshots and previews (Host/DemoLauncher.cs). Never in a released build. -->
+  <PropertyGroup Condition="'$(Demo)' == 'true'">
+    <DefineConstants>$(DefineConstants);DEMO</DefineConstants>
+    <PublishTrimmed>false</PublishTrimmed>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(Demo)' == 'true'">
+    <Compile Include="$(App)/Services/Ssh/DemoSsh.cs" LinkBase="Linked/Services/Ssh" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NLog" />
+  </ItemGroup>
+</Project>

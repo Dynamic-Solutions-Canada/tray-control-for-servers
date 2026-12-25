@@ -1,0 +1,10 @@
+#!/bin/sh
+# Starts the app from its AppImage. Bundled programs find their libraries by themselves (RPATH), so nothing here
+# needs to be taken out again for the programs the app starts, except what linux_app_kit/processes.py lists.
+set -eu
+here=${APPDIR:-$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)}
+export SSL_CERT_FILE="$here/usr/app/resources/ca-certificates.crt"
+for own in /etc/ssl/certs/ca-certificates.crt /etc/pki/tls/certs/ca-bundle.crt; do
+    if [ -f "$own" ]; then export SSL_CERT_FILE="$own"; break; fi
+done
+exec "$here/usr/bin/python3.11" -I "$here/usr/app/start.py" "$@"

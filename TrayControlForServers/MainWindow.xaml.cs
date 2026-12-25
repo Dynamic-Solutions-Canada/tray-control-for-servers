@@ -13,6 +13,7 @@ using TrayControlForServers.Models;
 using TrayControlForServers.Services;
 using TrayControlForServers.Services.Config;
 using TrayControlForServers.Services.Docker;
+using TrayControlForServers.Services.Presentation;
 using TrayControlForServers.Services.Ssh;
 using TrayControlForServers.Services.Storage;
 using TrayControlForServers.Services.ThisPc;
@@ -150,23 +151,11 @@ public sealed partial class MainWindow : Window
     // ── Tray icon ───────────────────────────────────────────────────────
     private void UpdateTrayIcon()
     {
-        var png = TrayIconRenderer.Render(TrayStatusNow(), TrayIcon.TaskbarIsDark(), TrayIcon.IconPixelSize);
+        var png = TrayIconRenderer.Render(OverallStatus.Of(Service), TrayIcon.TaskbarIsDark(), TrayIcon.IconPixelSize);
 
         // Same summary as the flyout footer, so the two can't disagree.
-        string tooltip = UiText.Format("tray.tooltip", ("detail", ServerVisuals.StatusLine(Service)));
+        string tooltip = UiText.Format("tray.tooltip", ("detail", OverallStatus.Line(Service)));
         _tray.Update(png, tooltip);
-    }
-
-    /// <summary>Amber when a server or one of its containers needs attention or a partition is all but full, green when all are online, plain otherwise.</summary>
-    private static TrayStatus TrayStatusNow()
-    {
-        var servers = Service.Servers;
-        if (servers.Any(s => s.NeedsAttention || s.HasFailingContainers || s.UrgentlyFull.Any()))
-        {
-            return TrayStatus.Attention;
-        }
-
-        return servers.Count > 0 && servers.All(s => s.State != ServerState.Connecting) ? TrayStatus.Online : TrayStatus.Idle;
     }
 
     private void ShowContextMenu(int x, int y)

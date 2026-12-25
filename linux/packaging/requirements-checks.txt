@@ -1,0 +1,2 @@
+# What only checks the code, and never ships.
+ruff==0.17.8

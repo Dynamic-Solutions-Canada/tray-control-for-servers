@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 using WinUIAppKit.Localization;
 using TrayControlForServers.Models;
 using TrayControlForServers.Services.Docker;
+using TrayControlForServers.Services.Presentation;
 
 namespace TrayControlForServers.Controls;
 
@@ -157,7 +158,7 @@ public sealed class DockerStacks(Panel panel, Func<StackFilter> filter, Func<Sta
         var choices = Choices;
         var underWay = server.DockerOperations.GetValueOrDefault(stack.Name) is { IsUnderWay: true } last ? last : null;
         string name = stack.Name.Length > 0 ? stack.Name : UiText.Get("docker.no-stack");
-        string summary = DockerVisuals.Summary(stack.Failing, stack.Updates);
+        string summary = DockerText.Summary(stack.Failing, stack.Updates);
         bool needsUser = summary.Length > 0;
         if (!needsUser)
         {
@@ -167,7 +168,7 @@ public sealed class DockerStacks(Panel panel, Func<StackFilter> filter, Func<Sta
 
         if (underWay != null)
         {
-            summary = DockerVisuals.OperationText(underWay);   // the stack may be closed
+            summary = DockerText.OperationText(underWay);   // the stack may be closed
         }
 
         var header = Columns(new GridLength(1, GridUnitType.Star), GridLength.Auto, GridLength.Auto);
@@ -230,7 +231,7 @@ public sealed class DockerStacks(Panel panel, Func<StackFilter> filter, Func<Sta
         }, 0);
 
         var states = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
-        states.Children.Add(StateLine(DockerVisuals.StateText(container), container.Problem != ContainerProblem.None ? AttentionVisuals.Icon(isProblem: true, 12) : null));
+        states.Children.Add(StateLine(DockerText.StateText(container), container.Problem != ContainerProblem.None ? AttentionVisuals.Icon(isProblem: true, 12) : null));
         if (container.HasUpdate)
         {
             states.Children.Add(StateLine(UiText.Get("docker.update-available"), AttentionVisuals.Icon(isProblem: false, 12)));

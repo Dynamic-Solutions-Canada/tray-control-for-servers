@@ -1,0 +1,18 @@
+# How the Linux app's Python is formatted and checked: npm run format:linux and npm run verify:linux.
+[tool.ruff]
+line-length = 150
+target-version = "py311"
+extend-exclude = ["core"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "B", "UP", "SIM", "C4", "RUF", "PTH", "D1"]
+ignore = [
+    "D102", # most public methods without one are Qt's own, which it documents
+    "D105", "D107", # magic methods and constructors: the class says it
+    "RUF001", "RUF002", # typographic characters in interface texts
+    "PTH", # os.path where a plain text path is all there is
+]
+
+[tool.ruff.lint.pep8-naming]
+# Qt's own names for what a widget overrides.
+extend-ignore-names = ["*Event", "sizeHint", "minimumSizeHint", "heightForWidth", "hasHeightForWidth", "eventFilter", "hitButton", "setVisible"]

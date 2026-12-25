@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml.Controls;
 using TrayControlForServers.Models;
+using TrayControlForServers.Services.Presentation;
 
 namespace TrayControlForServers.Controls;
 
@@ -24,5 +25,5 @@ public static class ServerMenuButton
     public static Button ForThisPc(Server pc, Action hide) => Build(pc, RowMenu.Item("this-pc.hide", "HideItem", hide));
 
     private static Button Build(Server server, params MenuFlyoutItemBase[] items) =>
-        RowMenu.Button(ServerVisuals.Name(server), "Menu_" + server.Alias, items);
+        RowMenu.Button(ServerText.Name(server), "Menu_" + server.Alias, items);
 }

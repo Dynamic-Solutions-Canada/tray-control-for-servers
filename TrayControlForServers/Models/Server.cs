@@ -41,7 +41,7 @@ public sealed class Server(SshHost? host)
     /// <summary>The user's own name for it, or null.</summary>
     public string? DisplayName { get; set; }
 
-    /// <summary>What the user sees, except for this PC, whose name depends on the language (<c>ServerVisuals.Name</c>).</summary>
+    /// <summary>What the user sees, except for this PC, whose name depends on the language (<c>ServerText.Name</c>).</summary>
     public string Name => DisplayName ?? Alias;
 
     /// <summary>The network link speed the user entered, in Mbit/s, or null. A speed the server reports itself comes first.</summary>
