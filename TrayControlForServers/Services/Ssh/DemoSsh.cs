@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using System.Threading.Channels;
 using TrayControlForServers.Services.Docker;
 using TrayControlForServers.Services.Metrics;
@@ -18,14 +19,21 @@ public sealed record DemoServer(string? Os, int Cores, double MemoryGb, double C
     public IReadOnlyList<DemoContainer>? Containers { get; init; }
 
     public IReadOnlyList<DemoPartition> Partitions { get; init; } = [];
+
+    /// <summary>What ssh would write for a server that can't be reached.</summary>
+    public string Error { get; init; } = "Connection timed out";
 }
 
 /// <summary>A pretend partition.</summary>
 public sealed record DemoPartition(string Path, long UsedGb, long FreeGb);
 
 /// <summary>A pretend container.</summary>
-/// <param name="Stack">Its compose project.</param>
-public sealed record DemoContainer(string Stack, string Service, string Image, string State = "running", string Health = "", int Restarts = 0, bool HasUpdate = false);
+/// <param name="Stack">Its compose project, or empty for one that was started by itself.</param>
+/// <param name="Flags">"o" when it ran out of memory, "e" when Docker couldn't start it.</param>
+public sealed record DemoContainer(string Stack, string Service, string Image, string State = "running", string Health = "", int Restarts = 0, bool HasUpdate = false, string Flags = "")
+{
+    public string Name => Stack.Length == 0 ? Service : $"{Stack}-{Service}-1";
+}
 
 /// <summary>The fixture: servers by their name in the SSH config.</summary>
 public sealed record DemoFixture(Dictionary<string, DemoServer> Servers);
@@ -34,13 +42,13 @@ public sealed record DemoFixture(Dictionary<string, DemoServer> Servers);
 /// Stands in for ssh in Store captures (the kit's CaptureDemo, which only development-signed builds may
 /// use). It answers in the real script's words, so everything above the connection is the real app.
 /// </summary>
-public sealed class DemoSshLauncher(DemoFixture fixture) : ISshLauncher
+public sealed partial class DemoSshLauncher(DemoFixture fixture) : ISshLauncher
 {
     public ISshChannel Open(string alias, string remoteCommand) =>
         new DemoChannel(fixture.Servers.GetValueOrDefault(alias), alias);
 
     /// <summary>One pretend connection, whose counters advance with real time.</summary>
-    private sealed class DemoChannel : ISshChannel
+    private sealed partial class DemoChannel : ISshChannel
     {
         private const double Megabyte = 1024 * 1024;
 
@@ -56,6 +64,9 @@ public sealed class DemoSshLauncher(DemoFixture fixture) : ISshLauncher
         /// <summary>The containers that were updated.</summary>
         private readonly HashSet<string> _updated = [];
 
+        /// <summary>The containers that were started or stopped, and whether they run now.</summary>
+        private readonly Dictionary<string, bool> _runs = [];
+
         private double _seconds, _busy, _diskBusy, _read, _written, _received, _sent;
 
         public DemoChannel(DemoServer? server, string alias)
@@ -66,7 +77,7 @@ public sealed class DemoSshLauncher(DemoFixture fixture) : ISshLauncher
             _random = new Random(alias.Sum(c => c));
             if (_server.Os == null)
             {
-                End(SshExit.ConnectionFailed, "Connection timed out");
+                End(SshExit.ConnectionFailed, _server.Error);
             }
             else
             {
@@ -81,6 +92,7 @@ public sealed class DemoSshLauncher(DemoFixture fixture) : ISshLauncher
             if (line.StartsWith(ProbeScript.JobRequest, StringComparison.Ordinal) && line.Contains(DockerActionScript.Done))
             {
                 string job = line[line.LastIndexOf(ProbeScript.JobMark, StringComparison.Ordinal)..^1];
+                StartOrStop(line);
                 foreach (string progress in ActionProgress(line))
                 {
                     _action.Enqueue($"{job} {progress}");
@@ -105,7 +117,11 @@ public sealed class DemoSshLauncher(DemoFixture fixture) : ISshLauncher
             for (int i = 0; i < 4 && _action.TryDequeue(out string? progress); i++)
             {
                 Say(progress);
-                _updated.UnionWith((_server.Containers ?? []).Select(NameOf).Where(name => progress.Contains($"\"Container {name}\"") && progress.Contains("Started")));
+                foreach (var container in (_server.Containers ?? []).Where(c => progress.Contains($"\"Container {c.Name}\"") && progress.Contains("Started")))
+                {
+                    _updated.Add(container.Name);
+                    _runs[container.Name] = true;
+                }
             }
 
             Say([.. answer, ProbeScript.EndOfAnswer]);
@@ -119,6 +135,21 @@ public sealed class DemoSshLauncher(DemoFixture fixture) : ISshLauncher
                 _lines.Writer.TryWrite(line);
             }
         }
+
+        /// <summary>Do what the script of a quick action asks. It names its containers in what it does without compose.</summary>
+        private void StartOrStop(string job)
+        {
+            if (QuickAction().Match(job) is { Success: true } action)
+            {
+                foreach (string name in action.Groups["names"].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    _runs[name] = action.Groups["verb"].Value != "stop";
+                }
+            }
+        }
+
+        [GeneratedRegex("docker (?<verb>start|stop|restart) (?<names>[A-Za-z0-9_. -]+) 2>&1 >/dev/null")]
+        private static partial Regex QuickAction();
 
         /// <summary>What compose would write while it pulls and recreates a stack; nothing for the quick actions.</summary>
         private IEnumerable<string> ActionProgress(string job)
@@ -158,19 +189,30 @@ public sealed class DemoSshLauncher(DemoFixture fixture) : ISshLauncher
             {
                 foreach (var container in about)
                 {
-                    yield return Json($"Container {container.Stack}-{container.Service}-1", text);
+                    yield return Json("Container " + container.Name, text);
                 }
             }
 
             foreach (var container in about)
             {
-                yield return Json($"Container {container.Stack}-{container.Service}-1", "Started", "Done");
+                yield return Json("Container " + container.Name, "Started", "Done");
             }
 
             yield return DockerActionScript.Done;
         }
 
-        private static string NameOf(DemoContainer c) => $"{c.Stack}-{c.Service}-1";
+        /// <summary>An updated container has another image than those that still use the old one under the same name.</summary>
+        private string ImageId(DemoContainer c) => _updated.Contains(c.Name) ? c.Image + "-newer" : c.Image;
+
+        /// <summary>A container's line. One that was started since runs without a problem.</summary>
+        private string Describe(DemoContainer c)
+        {
+            var now = !_runs.TryGetValue(c.Name, out bool runs) ? c
+                : runs ? c with { State = "running", Restarts = 0, Flags = "", Health = c.Health.Length > 0 ? "healthy" : "" }
+                : c with { State = "exited", Flags = "" };
+            int exitCode = now.Flags switch { "o" => 137, "e" => 127, _ => 0 };
+            return $"c|{ImageId(c)}|/{c.Name}|{now.State}|{exitCode}|{now.Restarts}|1970-01-01T00:00:00Z|{now.Health}|unless-stopped|{now.Flags}|{c.Stack}|{c.Service}|False|{c.Image}";
+        }
 
         private string[] StorageAnswer() =>
             [.. _server.Partitions.Select(p => Invariant($"m|ext4|{p.Path}|{p.UsedGb * 1024 * 1024}|{p.FreeGb * 1024 * 1024}|{p.Path}"))];
@@ -191,9 +233,9 @@ public sealed class DemoSshLauncher(DemoFixture fixture) : ISshLauncher
             return
             [
                 "now|1000000",
-                .. containers.Select(c => $"c|{c.Image}|/{c.Stack}-{c.Service}-1|{c.State}|0|{c.Restarts}|1970-01-01T00:00:00Z|{c.Health}|unless-stopped||{c.Stack}|{c.Service}|False|{c.Image}"),
+                .. containers.Select(Describe),
                 .. containers.Select(c => $"r|{c.Stack}").Distinct(),
-                .. containers.SelectMany(c => new[] { $"i|{c.Image}|", $"g|{c.Image}@sha256:{(_updated.Contains(NameOf(c)) ? "newer" : c.Image)}" }),
+                .. containers.SelectMany(c => new[] { $"i|{ImageId(c)}|", $"g|{c.Image}@sha256:{(_updated.Contains(c.Name) ? "newer" : c.Image)}" }),
             ];
         }
 
