@@ -175,7 +175,7 @@ class DockerStacks(QWidget):
         header = Clickable(f"{stack['name']}, {stack['summary']}")
         header.clicked.connect(lambda: self._toggle(stack))
         line = row(spacing=8, margins=(16, 9, 14, 9))
-        line.addWidget(IconWidget("stack"))
+        line.addWidget(IconWidget("stack", is_quiet=True))
         line.addSpacing(4)
         line.addWidget(ElidedLabel(stack["name"], "strong"), 1)
         if stack["icon"] != "none":
@@ -215,7 +215,7 @@ class DockerStacks(QWidget):
         for part in (names, states):
             part.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         line = row(spacing=0)
-        line.addWidget(IconWidget("container"))
+        line.addWidget(IconWidget("container", is_quiet=True))
         line.addSpacing(12)
         line.addWidget(names, 3)
         line.addSpacing(12)

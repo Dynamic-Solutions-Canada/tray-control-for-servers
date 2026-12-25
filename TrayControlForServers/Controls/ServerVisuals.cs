@@ -1,4 +1,6 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
@@ -18,7 +20,19 @@ public static class ServerVisuals
     /// <summary>Segoe Fluent's command prompt, for opening a terminal.</summary>
     public const string TerminalGlyph = "\uE756";
 
+    public const string DiskGlyph = "\uEDA2", FolderGlyph = "\uE8B7";
+
+    public const string CpuGlyph = "\uEEA1", MemoryGlyph = "\uEEA0", NetworkGlyph = "\uEDA3";
+
     public static string GlyphOf(Server s) => s.IsThisPc ? ThisPcGlyph : ServerGlyph;
+
+    /// <summary>What stands before a thing's name on a server's page, so that it reads as a thing. It never carries a state.</summary>
+    public static FontIcon QuietIcon(string glyph)
+    {
+        var icon = new FontIcon { Glyph = glyph, FontSize = 16, Foreground = Brush("TextFillColorSecondaryBrush"), VerticalAlignment = VerticalAlignment.Center };
+        AutomationProperties.SetAccessibilityView(icon, AccessibilityView.Raw);   // the name beside it is enough
+        return icon;
+    }
 
     /// <summary>
     /// Round icon badge: accent-filled when the server is online, amber when it should be and isn't,

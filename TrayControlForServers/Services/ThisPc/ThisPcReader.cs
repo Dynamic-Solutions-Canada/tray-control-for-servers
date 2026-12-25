@@ -35,7 +35,7 @@ public sealed class ThisPcReader : IDisposable
         pc.Info = machine.Info();
         pc.State = ServerState.Online;
         _ = ReadAsync();
-        _ = StorageMonitor.WatchAsync(pc, async () => await Task.Run(machine.Partitions, _stop.Token), time, storageChanged, _stop.Token);
+        _ = StorageMonitor.WatchAsync(pc, async () => await Task.Run(machine.Storage, _stop.Token), time, storageChanged, _stop.Token);
     }
 
     /// <summary>A window opened or the last one closed, which decides how often readings are taken.</summary>

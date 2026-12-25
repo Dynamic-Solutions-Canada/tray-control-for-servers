@@ -12,19 +12,21 @@ public sealed partial class UsageCard : UserControl
     private IReadOnlyList<double> _first = [];
     private IReadOnlyList<double> _second = [];
     private double _top = 1;
-    private string _label = "";
 
     public UsageCard() => InitializeComponent();
+
+    /// <summary>Set what stands before the label, like the other icons on the page (<see cref="ServerVisuals.QuietIcon"/>).</summary>
+    public void SetIcon(string glyph) => LabelIcon.Glyph = glyph;
 
     /// <summary>Set the parts that change only with the language.</summary>
     public void SetText(string label, string tip)
     {
-        LabelText.Text = _label = label;
+        LabelText.Text = label;
         ToolTipService.SetToolTip(Card, tip);
     }
 
-    /// <summary>Add how full it is after the label, or nothing when null.</summary>
-    public void ShowLevel(string? level) => LabelText.Text = level == null ? _label : $"{_label}  ·  {level}";
+    /// <summary>Say how full it is before the figure, or nothing when null.</summary>
+    public void ShowLevel(string? level) => LevelText.Text = level == null ? "" : level + "  ·";
 
     /// <summary>Show a figure with a filled line, and a dashed one when there are two; the captions then name them.</summary>
     /// <param name="first">The filled line, oldest first.</param>

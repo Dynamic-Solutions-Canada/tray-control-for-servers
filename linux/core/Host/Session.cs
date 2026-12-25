@@ -126,6 +126,7 @@ public sealed partial class Session : IDisposable
         bool isOpen = _page?.Alias == server.Alias;
         _writer.Send(new ReadingMessage(server.Alias, ListView.Figures(server, Layout),
             isOpen ? PageView.Cards(server) : null,
+            isOpen ? PageView.Disks(server) : null,
             isOpen && server.DockerOperations.Count > 0 ? DockerView.Operations(server) : null));
     }
 

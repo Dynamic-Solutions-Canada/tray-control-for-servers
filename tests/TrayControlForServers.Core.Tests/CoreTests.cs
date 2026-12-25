@@ -2,6 +2,9 @@
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using TrayControlForServers.Classes;
+using TrayControlForServers.Models;
+using TrayControlForServers.Services.Metrics;
+using TrayControlForServers.Services.Presentation;
 using WinUIAppKit.Localization;
 using static TrayControlForServers.Tests.Harness;
 
@@ -27,6 +30,7 @@ internal static partial class CoreTests
         : Run(
             ("it introduces itself, then shows this computer", Sync(Introduces)),
             ("a server is added from the config, read, and its page opened", Sync(AddsAndReads)),
+            ("several disks are listed by name, and the busiest is named", Sync(ListsDisks)),
             ("a server that can't be reached says why, in the list and on the tray", Sync(ShowsFailure)),
             ("a new server is checked, then written to the config", Sync(AddsNew)),
             ("a server is edited, moved, removed and deleted", Sync(EditsAndDeletes)),
@@ -82,6 +86,37 @@ internal static partial class CoreTests
 
         core.Send(new { command = "changeSettings", layout = "bars" });
         core.Next("reading", m => m["figures"]![0]!["values"]!.AsArray().Count <= 10);
+    }
+
+    private static void ListsDisks()
+    {
+        UiText.Configure(AppLanguages.Supported, ["en-US"], null);
+        static ServerSample Sample(double uptime, params DiskCounters[] disks) => new(uptime, 0, 1, 1, 2, 0, 0, 0, 0) { Disks = disks };
+        static Server With(bool isContainer, params string[] names)
+        {
+            var server = new Server(null) { State = ServerState.Online, Info = new ServerInfo("Linux", "", 1, isContainer, []) };
+            var before = Sample(1, [.. names.Select(n => new DiskCounters(n, 0, 0, 0))]);
+            var after = Sample(2, [.. names.Select((n, i) => new DiskCounters(n, 2048 * i, 1024, 100 * i))]);
+            server.Reading = ServerReading.Between(before, after);
+            server.History.Add(server.Reading!);
+            return server;
+        }
+
+        var server = With(isContainer: false, "sdb", "sda10", "sda2");
+        server.Disks = [new("sdb", "Red 8", 2L * 1024 * 1024 * 1024 * 1024, []), new("sda10", "Blue", 0, ["/", "/srv"])];
+        var lines = DiskLine.AllOf(server);
+        Equal("sda2,sda10,sdb", string.Join(',', lines.Select(l => l.Name)), "order");
+        Equal("|/, /srv|Red 8  ·  2 TB", string.Join('|', lines.Select(l => l.Detail)), "what is on them, or their model");
+        Equal("sda10\n/, /srv\nBlue", lines[1].Tip, "all that is known");
+        Equal(("20%", "4 KB/s", "1 KB/s"), (lines[0].PercentText, lines[0].Read, lines[0].Write), "figures");
+        Equal("sda2 20% busy", DiskLine.BusiestLevel(server), "the busiest");
+        Equal("sda2 20% busy", UsageDetail.AllOf(server)[2].Level, "on the card");
+
+        Equal("Disk 0,Disk 1", string.Join(',', DiskLine.AllOf(With(isContainer: false, "0", "1")).Select(l => l.Name)), "Windows' numbers");
+        var one = With(isContainer: false, "sda");
+        Equal((0, "0% busy"), (DiskLine.AllOf(one).Count, DiskLine.BusiestLevel(one)), "one disk");
+        var container = With(isContainer: true, "sda", "sdb");
+        Equal((0, "10% busy"), (DiskLine.AllOf(container).Count, DiskLine.BusiestLevel(container)), "a container's machine");
     }
 
     private static void ShowsFailure()
@@ -164,6 +199,7 @@ internal static partial class CoreTests
         Equal("tiles", (string?)settings["layout"], "layout");
         Equal(true, (bool)settings["showDocker"]!, "others stay");
         Equal(900, (int)settings["windowWidth"]!, "window");
+        Check((bool)settings["windowMaximized"]!, "a maximized window is remembered as one");
         core.Next("list", m => Names(m) == "");
 #pragma warning disable CA1416 // these tests run on Linux only
         Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(core.SettingsPath), "only its owner can read it");
@@ -199,7 +235,6 @@ internal static partial class CoreTests
 
     // ── Robustness ──────────────────────────────────────────────────────
     private static void SurvivesNonsense()
-        Check((bool)settings["windowMaximized"]!, "a maximized window is remembered as one");
     {
         using var core = Started();
         foreach (string line in new[] { "", "nonsense", "[]", "{}", """{"command":"fly"}""", """{"command":"retry"}""", """{"command":"changeSettings","layout":"round"}""", """{"command":"viewer","viewer":3}""" })

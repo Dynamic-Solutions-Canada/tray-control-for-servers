@@ -169,20 +169,21 @@ class ElidedLabel(QWidget):
 # Icons
 
 
-_ICON_COLORS = {"stack": "secondary", "container": "secondary", "problem": "caution", "disk": "caution", "update": "accent", "check": "good"}
+_ICON_COLORS = {"problem": "caution", "disk": "caution", "update": "accent", "check": "good"}
 
 
 class IconWidget(QWidget):
     """An icon that says at a glance what the text beside it says in words."""
 
-    def __init__(self, name: str, size: int = 16):
+    def __init__(self, name: str, size: int = 16, is_quiet: bool = False):
         super().__init__()
         self._name = name
+        self._color = "secondary" if is_quiet else _ICON_COLORS.get(name, "text")
         self.setFixedSize(size, size)
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
 
     def paintEvent(self, event) -> None:
-        paint_icon(QPainter(self), self._name, QRectF(self.rect()), getattr(style, _ICON_COLORS.get(self._name, "text")))
+        paint_icon(QPainter(self), self._name, QRectF(self.rect()), getattr(style, self._color))
 
 
 class StatusDot(QWidget):

@@ -4,7 +4,7 @@ using TrayControlForServers.Services.Metrics;
 namespace TrayControlForServers.Services.Storage;
 
 /// <summary>
-/// Asks a server how full its storage is, as a script that <see cref="Ssh.ProbeClient.RunJobAsync"/> runs beside
+/// Asks a server how full its storage is and which disks it is on, as a script that <see cref="Ssh.ProbeClient.RunJobAsync"/> runs beside
 /// the readings. It only looks.
 /// </summary>
 public static class StorageScript
@@ -16,13 +16,29 @@ public static class StorageScript
     private const string OwnDisks = "ext[234]|xfs|btrfs|f2fs|jfs|reiserfs|bcachefs|vfat|exfat|ntfs|ntfs3|fuseblk|hfsplus";
 
     /// <summary>
-    /// First each ZFS pool, whose datasets share its space (<c>z|name|used|free</c>, in bytes). Then each device
+    /// First each disk (<c>d|name|size|model</c>, the size in units of 512 bytes; a memory card has a name in place of a
+    /// model). In what follows, <c>w</c> names the disks under a device: a partition is on the one it is a folder of, and
+    /// an encrypted, LVM or RAID volume lists what it is made of. A btrfs with several disks shows only one of them as its
+    /// device, so the others are looked up.
+    /// </summary>
+    private const string Disks =
+        "for b in /sys/block/*; do [ -e \"$b/device\" ] || continue; m=; read -r m <\"$b/device/model\" || read -r m <\"$b/device/name\"; "
+        + "s=0; read -r s <\"$b/size\"; printf '%s\\n' \"d|${b##*/}|$s|$m\"; done; "
+        + "w() ( b=/sys/class/block/$1; if [ -e \"$b/partition\" ]; then p=$(cd -P \"$b/..\" && pwd -P); w \"${p##*/}\"; exit; fi; "
+        + "s=; for q in \"$b\"/slaves/*; do [ -e \"$q\" ] && s=1 && w \"${q##*/}\"; done; [ \"$s\" ] || echo \"$1\" ); "
+        + "o() { n=$(readlink -f \"$1\"); n=${n##*/}; [ \"$n\" ] || return; for u in /sys/fs/btrfs/*/devices; do [ -e \"$u/$n\" ] && n=$(ls \"$u\") && break; done; "
+        + "for u in $n; do w \"$u\"; done | sort -u | tr '\\n' ' '; }; ";
+
+    /// <summary>
+    /// After the disks, each ZFS pool, whose datasets share its space (<c>z|name|used|free</c>, in bytes). Then each device
     /// once, however often it is mounted (<c>m|type|device|used|free|path</c>, in kilobytes). Left out are read-only
     /// mounts, which never fill up, the small partition the machine starts from, and single files mounted into a container.
+    /// After each comes which disks it is on (<c>o|disks|path</c>).
     /// </summary>
     public const string Read =
         "PATH=$PATH:/usr/sbin:/sbin:/usr/local/sbin; "
         + "t() { if " + ProbeScript.CanLimit + "; then timeout 20 \"$@\"; else \"$@\"; fi; }; "
+        + Disks
         + "z=$(t zfs list -Hp -d 0 -o name,used,avail | tr '\\t' '|'); [ \"$z\" ] && printf '%s\\n' \"$z\" | sed 's/^/z|/'; "
         + "seen=' '; while read -r dev path type options rest; do "
         + "case $type in " + OwnDisks + ") ;; zfs) [ \"$z\" ] && continue;; overlay) [ \"$path\" = / ] || continue;; *) continue;; esac; "
@@ -34,10 +50,40 @@ public static class StorageScript
         + "path=$(printf %b \"$path\"); [ -d \"$path\" ] || continue; "
         + "f=$(t df -Pk \"$path\" | sed -n '$s/.* \\([0-9][0-9]*\\)  *\\([0-9][0-9]*\\)  *\\([0-9][0-9]*\\)  *[0-9]*%.*/\\2|\\3/p'); "
         + "[ \"$f\" ] || continue; seen=\"$seen$dev \"; printf '%s\\n' \"m|$type|$dev|$f|$path\"; "
+        + "[ $type = bcachefs ] || printf '%s\\n' \"o|$(o \"$dev\")|$path\"; "
         + "done </proc/mounts";
 
-    /// <summary>The answer to <see cref="Read"/>, fullest first. Lines that make no sense are skipped.</summary>
-    public static IReadOnlyList<Partition> Parse(IEnumerable<string> answer)
+    /// <summary>The answer to <see cref="Read"/>. Lines that make no sense are skipped.</summary>
+    public static StorageLook Parse(IReadOnlyList<string> answer) => new(Partitions(answer), DisksIn(answer));
+
+    private static List<DiskFacts> DisksIn(IReadOnlyList<string> answer)
+    {
+        const int UnitBytes = 512;
+        var folders = new List<(string Disk, string Path)>();
+        foreach (string line in answer)
+        {
+            // What is spread over several disks is on none of them in particular.
+            if (line.Split('|', 3) is ["o", var on, var path] && on.Split(' ', StringSplitOptions.RemoveEmptyEntries) is [var disk])
+            {
+                folders.Add((disk, path));
+            }
+        }
+
+        var disks = new List<DiskFacts>();
+        foreach (string line in answer)
+        {
+            if (line.Split('|', 4) is ["d", var name, var size, var model])
+            {
+                _ = long.TryParse(size, NumberStyles.None, CultureInfo.InvariantCulture, out long units);
+                disks.Add(new DiskFacts(name, model.Trim(), units * UnitBytes,
+                    [.. folders.Where(f => f.Disk == name).Select(f => f.Path).Order(PathOrder.Instance)]));
+            }
+        }
+
+        return disks;
+    }
+
+    private static IReadOnlyList<Partition> Partitions(IReadOnlyList<string> answer)
     {
         var found = new List<Partition>();
         var datasets = new List<(string Pool, Partition Part)>();

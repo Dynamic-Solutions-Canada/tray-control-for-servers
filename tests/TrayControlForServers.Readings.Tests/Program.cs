@@ -75,7 +75,8 @@ static void Disks()
 
     Equal(1101L, Read(
         Disk("259 0", "nvme0n1", 1000, 0), Disk("259 1", "nvme0n1p1", 900, 0), Disk("8 0", "sda", 100, 0), Disk("8 1", "sda1", 90, 0),
-        Disk("8 16", "sdb", 1, 0), Disk("7 0", "loop0", 5000, 0), Disk("253 0", "dm-0", 900, 0), Disk("9 0", "md0", 5000, 0), Disk("252 0", "zram0", 5000, 0)),
+        Disk("8 16", "sdb", 1, 0), Disk("7 0", "loop0", 5000, 0), Disk("253 0", "dm-0", 900, 0), Disk("9 0", "md0", 5000, 0), Disk("252 0", "zram0", 5000, 0),
+        Disk("230 0", "zd0", 900, 0), Disk("230 1", "zd0p1", 900, 0), Disk("179 8", "mmcblk0boot0", 5000, 0)),
         "whole disks");
     Equal(7L, Read(Disk("202 1", "xvda1", 7, 0)), "a cloud server whose disk only shows as a partition");
     Equal(8L, Read(Disk("253 0", "dm-0", 8, 0)), "only layered devices");
@@ -100,6 +101,8 @@ static void Limits()
         [Disk("8 0", "sda", 0, 0, 1000), Disk("8 16", "sdb", 0, 0, 5000), Card("eth0", 0, 0), Card("eth1", 0, 0), Card("wlan0", 9, 9)],
         [Disk("8 0", "sda", 0, 0, 2500), Disk("8 16", "sdb", 0, 0, 5100), Card("eth0", 25_000_000, 50_000_000), Card("eth1", 12_500_000, 0), Card("wlan0", 9, 9)]);
     Near(75, r.DiskBusyPercent!.Value, "the busiest disk, 1.5 s of 2");
+    Equal("sda", r.BusiestDisk!.Name, "which one that is");
+    Equal(new DiskUse("sdb", 5, 0, 0), r.Disks[1], "the other by itself");
     Equal(new LinkUse(50, 100), r.BusiestLink(null), "the fuller link, by its fuller direction");
 
     r = Read(Host("eth0 up 1000", "eth1 up -1"), [Card("eth0", 0, 0), Card("eth1", 0, 0)], [Card("eth0", 5000, 0), Card("eth1", 9000, 0)]);

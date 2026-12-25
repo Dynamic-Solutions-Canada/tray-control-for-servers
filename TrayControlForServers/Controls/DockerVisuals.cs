@@ -1,6 +1,3 @@
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Automation;
-using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using WinUIAppKit.Localization;
 using TrayControlForServers.Models;
@@ -16,17 +13,10 @@ public static class DockerVisuals
     private const string LogsGlyph = "\uE8A5", StackGlyph = "\uE81E", ContainerGlyph = "\uE7B8";
 
     /// <summary>What stands before a stack's name, so that it reads as a thing and not as a line of text.</summary>
-    public static FontIcon StackIcon() => BuildIcon(StackGlyph);
+    public static FontIcon StackIcon() => ServerVisuals.QuietIcon(StackGlyph);
 
     /// <summary>The same for a container.</summary>
-    public static FontIcon ContainerIcon() => BuildIcon(ContainerGlyph);
-
-    private static FontIcon BuildIcon(string glyph)
-    {
-        var icon = new FontIcon { Glyph = glyph, FontSize = 16, Foreground = ServerVisuals.Brush("TextFillColorSecondaryBrush"), VerticalAlignment = VerticalAlignment.Center };
-        AutomationProperties.SetAccessibilityView(icon, AccessibilityView.Raw);   // the name beside it is enough
-        return icon;
-    }
+    public static FontIcon ContainerIcon() => ServerVisuals.QuietIcon(ContainerGlyph);
 
     /// <summary>The icon-only button that follows a container's log in a terminal.</summary>
     /// <param name="onLaunched">Runs after the terminal opened.</param>

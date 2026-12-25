@@ -20,6 +20,7 @@ public sealed partial class ServerPage : LivePage
 
     private readonly DockerStacks _stacks;
     private readonly StorageList _storage;
+    private readonly DiskList _disks;
 
     public ServerPage()
     {
@@ -34,6 +35,13 @@ public sealed partial class ServerPage : LivePage
         };
         _stacks.OpenChanged += () => StackFilters.ShowState(_stacks.AreAllOpen);
         _storage = new StorageList(StoragePanel);
+        _disks = new DiskList(DisksPanel);
+        string[] glyphs = [ServerVisuals.CpuGlyph, ServerVisuals.MemoryGlyph, ServerVisuals.DiskGlyph, ServerVisuals.NetworkGlyph];
+        foreach (var (card, glyph) in Cards.Zip(glyphs))
+        {
+            card.SetIcon(glyph);
+        }
+
         ActualThemeChanged += (_, _) => Refresh();   // parts built in code don't follow the theme by themselves
     }
 
@@ -44,6 +52,7 @@ public sealed partial class ServerPage : LivePage
     {
         base.OnNavigatedTo(e);
         ServerName = e.Parameter as string ?? "";
+        _disks.Reset();
         Refresh();
     }
 
@@ -69,6 +78,11 @@ public sealed partial class ServerPage : LivePage
         if (server.Alias == ServerName)
         {
             ShowUsage(server);
+            if (!_disks.ShowReading(server))
+            {
+                ShowDisks(server);
+            }
+
             _stacks.ShowProgress();
         }
     }
@@ -96,6 +110,7 @@ public sealed partial class ServerPage : LivePage
 
         UsageSection.Visibility = Shown(server.State == ServerState.Online);
         ShowUsage(server);
+        ShowDisks(server);
         StorageSection.Visibility = Shown(server.Partitions.Count > 0);
         _storage.Refresh(server);
         ShowDocker(server);
@@ -103,6 +118,8 @@ public sealed partial class ServerPage : LivePage
         RemoveButton.Content = UiText.Get(server.IsThisPc ? "this-pc.hide" : "server.remove");
         RemoveNote.Text = UiText.Get(server.IsThisPc ? "this-pc.hide-note" : "server.remove-note");
     }
+
+    private void ShowDisks(Server server) => DisksSection.Visibility = Shown(_disks.Refresh(server));
 
     private void ShowDocker(Server server)
     {

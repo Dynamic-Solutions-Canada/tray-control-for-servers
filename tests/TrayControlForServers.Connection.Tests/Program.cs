@@ -686,7 +686,7 @@ internal sealed class FakeMachine : TrayControlForServers.Services.ThisPc.IMachi
         return new(n, n * 0.5, 1, 50, 100, 0, 0, 0, 0);
     }
 
-    public IReadOnlyList<Partition> Partitions() => [new Partition("C:", 93 * DiskLimits.Gigabyte, 7 * DiskLimits.Gigabyte)];
+    public StorageLook Storage() => new([new Partition("C:", 93 * DiskLimits.Gigabyte, 7 * DiskLimits.Gigabyte)], []);
 }
 
 internal sealed class Rig : IDisposable

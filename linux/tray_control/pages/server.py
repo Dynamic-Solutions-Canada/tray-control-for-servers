@@ -8,7 +8,7 @@ from PySide6.QtWidgets import QFrame, QGridLayout, QSizePolicy, QVBoxLayout, QWi
 from ..actions import open_file, open_terminal
 from ..core import Core
 from ..dialogs import delete_server, edit_server, update_containers
-from ..graphs import CapacityBar, LineKey, UsageGraph
+from ..graphs import CapacityBar, HistoryGraph, LineKey, UsageGraph
 from ..server_list import FIGURES
 from ..stacks import DockerStacks, StackFilterBar
 from ..texts import t
@@ -16,6 +16,9 @@ from ..widgets import ElidedLabel, IconWidget, StatusBadge, button, card, clear,
 from .page import Page, section
 
 _SEARCH_PAUSE = 150
+_WIDEST_NAME = 380  # nearly half, so that the pictures beside the names stay long enough to compare
+_DISKS_AT_FIRST = 6
+_RATE_WIDTH = 72  # enough for any rate, so that the graphs keep their width
 
 
 class _UsageCard(QFrame):
@@ -26,13 +29,12 @@ class _UsageCard(QFrame):
         self.setProperty("card", True)
         self.setToolTip(f"<qt>{t(f'usage.{name}-tip')}</qt>")
         self._value = label(kind="strong")
-        self._label = label(kind="caption")
+        self._level = ElidedLabel(kind="caption", align=Qt.AlignmentFlag.AlignRight)
         self._graph = UsageGraph()
         self._first = ElidedLabel(kind="caption")
         self._second = ElidedLabel(kind="caption")
-        self._name = t(f"usage.{name}")
-        top = row(self._label, spacing=8)
-        top.addStretch(1)
+        top = row(IconWidget(name, is_quiet=True), label(t(f"usage.{name}"), "caption"), spacing=8)
+        top.addWidget(self._level, 1)
         top.addWidget(self._value)
         key = row(spacing=6)
         self._first_key, self._second_key = LineKey(is_dashed=False), LineKey(is_dashed=True)
@@ -45,12 +47,41 @@ class _UsageCard(QFrame):
     def show_detail(self, detail: dict) -> None:
         """Show new values."""
         self._value.setText(detail["value"])
-        self._label.setText("  ·  ".join(part for part in (self._name, detail["level"]) if part))
+        self._level.set_text(f"{detail['level']}  ·" if detail["level"] else "")
         self._first.set_text(detail["caption"])
         self._second.set_text(detail["secondCaption"] or "")
         for part in (self._first_key, self._second_key, self._second):
             part.setVisible(detail["secondCaption"] is not None)  # one line needs no key
         self._graph.show_card(detail)
+
+
+class _DiskLine:
+    """A disk's parts in the list of them, for one line of its grid."""
+
+    def __init__(self, disk: dict, grid: QGridLayout, line: int):
+        self.id = disk["id"]
+        self._name = label(disk["name"])
+        self._detail = ElidedLabel(disk["detail"], kind="caption")
+        title = QWidget()
+        title.setLayout(row(IconWidget("disk", is_quiet=True), self._name, spacing=8))
+        title.layout().addWidget(self._detail, 1)
+        title.setMaximumWidth(_WIDEST_NAME)
+        title.setToolTip(disk["tip"])
+        self._graph = HistoryGraph(20, fill=0.18)
+        self._graph.setMinimumWidth(64)
+        self._percent = label(kind="strong")
+        self._read, self._write = label(kind="caption"), label(kind="caption")
+        for i, part in enumerate((title, self._graph, self._percent, self._read, self._write)):
+            grid.addWidget(part, line, i)
+        self.show_disk(disk)
+
+    def show_disk(self, disk: dict) -> None:
+        """Show new figures."""
+        self._name.setAccessibleName(disk["summary"])
+        self._graph.show_values(disk["values"], disk["percent"])
+        self._percent.setText(disk["percentText"])
+        self._read.setText(disk["read"])
+        self._write.setText(disk["write"])
 
 
 class ServerPage(Page):
@@ -65,9 +96,13 @@ class ServerPage(Page):
         self._page: dict | None = None
         self._cards: list[_UsageCard] = []
         self._shown: dict[str, object] = {}
+        self._disks: list[dict] = []
+        self._disk_lines: list[_DiskLine] = []
+        self._shows_all_disks = False
 
         self._status = _Section(self.content)
         self._usage = _Section(self.content)
+        self._disk_list = _Section(self.content)
         self._storage = _Section(self.content)
         self._docker_heading = section()
         self._filters = StackFilterBar(core)
@@ -121,12 +156,14 @@ class ServerPage(Page):
         """Show what the core says about the server, building only what changed."""
         if self._page is None or page["alias"] != self._page["alias"]:
             self._shown.clear()
+            self._shows_all_disks = False
             self.scroll.verticalScrollBar().setValue(0)
         self._page = page
         self.title.setText(page["name"])
         self._show_part("status", [page[key] for key in ("name", "isThisPc", "state", "stateText", "needsAttention", "detail")], self._build_status)
         self._show_part("usage", [page["state"], page["asksLinkSpeed"]], self._build_usage)
         self._show_cards(page["cards"])
+        self._show_disks(page["disks"])
         self._show_part("storage", page["storage"], self._build_storage)
         self._show_part("docker", page["docker"], self._build_docker)
         self._show_part("connection", page["connection"], self._build_connection)
@@ -142,6 +179,8 @@ class ServerPage(Page):
             return
         if reading["cards"] is not None:
             self._show_cards(reading["cards"])
+        if reading["disks"] is not None:
+            self._show_disks(reading["disks"])
         if reading["operations"] is not None:
             self._stacks.show_progress(reading["operations"])
 
@@ -153,6 +192,42 @@ class ServerPage(Page):
     def _show_cards(self, details: list[dict]) -> None:
         for shown, detail in zip(self._cards, details, strict=False):
             shown.show_detail(detail)
+
+    def _show_disks(self, disks: list[dict]) -> None:
+        """Show the disks' figures, building the list only when a disk or what is known about it changed."""
+        self._disks = disks
+        self._show_part("disks", [[disk[key] for key in ("id", "name", "detail", "tip")] for disk in disks], self._build_disks)
+        for line, disk in zip(self._disk_lines, disks, strict=False):
+            line.show_disk(disk)
+
+    def _build_disks(self) -> None:
+        disks = self._disks
+        self._disk_lines = []
+        self._disk_list.start(t("disks.title"), is_shown=bool(disks))
+        if not disks:
+            return
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(12)
+        grid.setVerticalSpacing(12)
+        grid.setColumnStretch(1, 1)
+        grid.setColumnMinimumWidth(2, 44)
+        for i, heading in ((1, "busy"), (3, "read"), (4, "write")):
+            grid.addWidget(label(t(f"disks.{heading}"), "caption"), 0, i)
+        grid.setColumnMinimumWidth(3, _RATE_WIDTH)
+        grid.setColumnMinimumWidth(4, _RATE_WIDTH)
+        shown = disks if self._shows_all_disks else disks[:_DISKS_AT_FIRST]
+        self._disk_lines = [_DiskLine(disk, grid, i) for i, disk in enumerate(shown, start=1)]
+        content = column(grid, spacing=12, margins=(16, 14, 16, 14))
+        if len(disks) > _DISKS_AT_FIRST:
+            text = t("disks.show-fewer") if self._shows_all_disks else t("disks.show-all", count=len(disks))
+            more = row(button(text, self._toggle_disks))
+            more.addStretch(1)
+            content.addLayout(more)
+        self._disk_list.add(card(content))
+
+    def _toggle_disks(self) -> None:
+        self._shows_all_disks = not self._shows_all_disks
+        self._build_disks()
 
     def _build_status(self) -> None:
         page = self._page
@@ -208,13 +283,13 @@ class ServerPage(Page):
         grid.setColumnStretch(1, 1)
         grid.setColumnMinimumWidth(2, 44)
         for i, partition in enumerate(partitions):
-            name = row(spacing=6)
-            if partition["isNearlyFull"]:
-                name.addWidget(IconWidget("problem", 14))
+            name = row(IconWidget(partition["icon"], is_quiet=True), spacing=8)
             path = ElidedLabel(partition["path"], most_lines=3)
-            path.setMaximumWidth(380)
+            path.setMaximumWidth(_WIDEST_NAME)
             path.setAccessibleName(f"{partition['summary']}, {partition['space']}")
             name.addWidget(path, 1)
+            if partition["isNearlyFull"]:
+                name.addWidget(IconWidget("problem", 14))  # after the path, so that all paths line up
             bar = CapacityBar(QSize(0, 4), is_lying=True)
             bar.setMinimumWidth(64)
             bar.set_percent(partition["percent"])

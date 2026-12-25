@@ -1,5 +1,5 @@
 > **Read when:** changing anything about containers, image updates, partitions, or the popup's "Needs attention" list.
-> **Governs:** `TrayControlForServers/Services/Docker/**`, `TrayControlForServers/Services/Storage/**`, and the `Docker*`, `Stack*`, `Attention*`, `UpdateDialog` and `StorageList` controls
+> **Governs:** `TrayControlForServers/Services/Docker/**`, `TrayControlForServers/Services/Storage/**`, and the `Docker*`, `Stack*`, `Attention*`, `UpdateDialog` `StorageList` and `DiskList` controls
 
 # Docker and storage
 
@@ -22,6 +22,7 @@ What the app shows and does, and why. Which file does what is in the Architectur
 ## Storage
 
 - **Storage:** how full each partition is, looked at once a minute as a job, and shown on the server's page, by path. Only the server's own disks count, each device once: no network shares, read-only mounts, system mounts or EFI partition. A ZFS pool is one entry; where the pool can't be asked (a container), datasets with the same free space are. A server that doesn't answer within 90 seconds isn't asked again until it reconnects. This PC shows its fixed drives.
+- **Disks:** the same look says each disk's model and size, and which disks each partition is on, through partitions, encryption, LVM, RAID and btrfs (`StorageScript`). In the "Disks" list a disk shows the folders that are on it alone; one that shares its storage with others (RAID, a pool) shows its model and size. The figures come with the readings, so many disks cost a server nothing more. Not disks: optical and floppy drives, RAM disks, network block devices, the start-up areas of flash storage, and volumes on top of other disks, ZFS's included. This PC's disks have Windows' numbers and show their drives.
 - **A nearly full partition** is at least 90% full and has less than 50 GB free; the user sets both in Settings, for all servers together. It shows under the server's name and in the popup's "Needs attention" list, at most 5 by name. From 95% (fixed, and only when nearly full) it also turns the tray icon amber, except on this PC.
 
 ## When a server is slow or old

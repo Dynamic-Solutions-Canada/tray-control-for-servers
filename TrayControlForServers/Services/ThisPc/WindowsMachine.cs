@@ -1,7 +1,9 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 using TrayControlForServers.Services.Metrics;
@@ -38,7 +40,7 @@ public sealed partial class WindowsMachine : IMachine
             cards.Sum(c => c.ReceivedBytes),
             cards.Sum(c => c.SentBytes))
         {
-            DiskBusyMilliseconds = disks.ToDictionary(d => d.Name, d => (d.Counters.QueryTime - d.Counters.IdleTime) / UnitsPerMillisecond),
+            Disks = [.. disks.Select(d => new DiskCounters(d.Name, d.Counters.BytesRead, d.Counters.BytesWritten, (d.Counters.QueryTime - d.Counters.IdleTime) / UnitsPerMillisecond))],
             Links = [.. cards.Select(c => new LinkCounters(c.Name, c.LinkMegabits, c.ReceivedBytes, c.SentBytes))],
         };
     }
@@ -81,23 +83,26 @@ public sealed partial class WindowsMachine : IMachine
     /// </summary>
     private const int DiskNumbers = 32;
 
-    private static List<(string Name, DiskCounters Counters)> Disks()
+    /// <summary>Each disk by its number, with Windows' counters.</summary>
+    private static List<(string Name, PerformanceCounters Counters)> Disks()
     {
-        var disks = new List<(string, DiskCounters)>();
+        var disks = new List<(string, PerformanceCounters)>();
         for (int number = 0; number < DiskNumbers; number++)
         {
-            // Asking for no access is enough for the counters, and never keeps a disk from being ejected.
-            string name = @"\\.\PhysicalDrive" + number;
-            using var disk = CreateFileW(name, access: 0, ShareReadWrite, security: 0, OpenExisting, flags: 0, template: 0);
+            using var disk = Open("PhysicalDrive" + number);
             if (!disk.IsInvalid && !IsDiskImage(disk)
-                && DeviceIoControl(disk, DiskPerformance, 0, 0, out DiskCounters counters, Marshal.SizeOf<DiskCounters>(), out _, 0))
+                && DeviceIoControl(disk, DiskPerformance, 0, 0, out PerformanceCounters counters, Marshal.SizeOf<PerformanceCounters>(), out _, 0))
             {
-                disks.Add((name, counters));
+                disks.Add((number.ToString(CultureInfo.InvariantCulture), counters));
             }
         }
 
         return disks;
     }
+
+    /// <summary>Open a disk or drive. Asking for no access is enough here, and never keeps it from being ejected.</summary>
+    private static SafeFileHandle Open(string device) =>
+        CreateFileW(@"\\.\" + device, access: 0, ShareReadWrite, security: 0, OpenExisting, flags: 0, template: 0);
 
     /// <summary>True for a mounted image file, whose traffic the disk holding the file counts already.</summary>
     private static bool IsDiskImage(SafeFileHandle disk)
@@ -108,7 +113,63 @@ public sealed partial class WindowsMachine : IMachine
             && device.BusType == BusIsFileBacked;
     }
 
-    public IReadOnlyList<Partition> Partitions()
+    public StorageLook Storage()
+    {
+        var partitions = Partitions();
+        var drives = partitions.Select(p => (p.Path, Disk: DiskOf(p.Path))).ToList();
+        return new StorageLook(partitions,
+            [.. Disks().Select(d => Describe(d.Name, [.. drives.Where(drive => drive.Disk == d.Name).Select(drive => drive.Path).Order(PathOrder.Instance)]))]);
+    }
+
+    /// <summary>The number of the disk a drive ("C:") is on, or null when it is spread over several.</summary>
+    private static string? DiskOf(string drive)
+    {
+        using var volume = Open(drive);
+        return !volume.IsInvalid && DeviceIoControl(volume, StorageGetDeviceNumber, 0, 0, out DeviceNumber number, Marshal.SizeOf<DeviceNumber>(), out _, 0)
+            ? number.Number.ToString(CultureInfo.InvariantCulture)
+            : null;
+    }
+
+    /// <summary>A disk's model and size, as far as it says.</summary>
+    private static DiskFacts Describe(string number, IReadOnlyList<string> drives)
+    {
+        const int Room = 1024;   // for the fixed part and the texts after it
+        string model = "";
+        long bytes = 0;
+        using var disk = Open("PhysicalDrive" + number);
+        if (!disk.IsInvalid)
+        {
+            var query = default(PropertyQuery);
+            byte[] answer = new byte[Room];
+            if (DeviceIoControl(disk, StorageQueryProperty, ref query, Marshal.SizeOf<PropertyQuery>(), answer, Room, out int length, 0))
+            {
+                model = TextAt(answer.AsSpan(0, length), ProductNameAt);
+            }
+
+            if (DeviceIoControl(disk, DiskGetGeometry, 0, 0, out DiskGeometry geometry, Marshal.SizeOf<DiskGeometry>(), out _, 0))
+            {
+                bytes = geometry.Bytes;
+            }
+        }
+
+        return new DiskFacts(number, model, bytes, drives);
+    }
+
+    /// <summary>A text in a STORAGE_DEVICE_DESCRIPTOR, whose place is written at <paramref name="at"/>; empty when it has none.</summary>
+    private static string TextAt(ReadOnlySpan<byte> descriptor, int at)
+    {
+        int start = descriptor.Length >= at + sizeof(int) ? BitConverter.ToInt32(descriptor[at..]) : 0;
+        if (start <= 0 || start >= descriptor.Length)
+        {
+            return "";
+        }
+
+        var text = descriptor[start..];
+        int end = text.IndexOf((byte)0);
+        return Encoding.ASCII.GetString(end < 0 ? text : text[..end]).Trim();
+    }
+
+    private static IReadOnlyList<Partition> Partitions()
     {
         var found = new List<Partition>();
         foreach (var drive in DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed))
@@ -165,7 +226,10 @@ public sealed partial class WindowsMachine : IMachine
 
     // ── Windows calls ───────────────────────────────────────────────────
     private const uint ShareReadWrite = 3, OpenExisting = 3;
-    private const uint DiskPerformance = 0x70020, StorageQueryProperty = 0x2D1400;
+    private const uint DiskPerformance = 0x70020, StorageQueryProperty = 0x2D1400, StorageGetDeviceNumber = 0x2D1080, DiskGetGeometry = 0x700A0;
+
+    /// <summary>Where a STORAGE_DEVICE_DESCRIPTOR says its ProductId starts.</summary>
+    private const int ProductNameAt = 16;
 
     /// <summary>MEMORYSTATUSEX.</summary>
     [StructLayout(LayoutKind.Sequential)]
@@ -177,7 +241,7 @@ public sealed partial class WindowsMachine : IMachine
 
     /// <summary>DISK_PERFORMANCE; only the fields used here.</summary>
     [StructLayout(LayoutKind.Explicit, Size = 88)]
-    private struct DiskCounters
+    private struct PerformanceCounters
     {
         [FieldOffset(0)] public long BytesRead;
         [FieldOffset(8)] public long BytesWritten;
@@ -197,6 +261,20 @@ public sealed partial class WindowsMachine : IMachine
     private struct DeviceDescription
     {
         [FieldOffset(28)] public int BusType;
+    }
+
+    /// <summary>STORAGE_DEVICE_NUMBER.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct DeviceNumber
+    {
+        public int DeviceType, Number, PartitionNumber;
+    }
+
+    /// <summary>DISK_GEOMETRY_EX; only the field used here. Windows may add partition details after it.</summary>
+    [StructLayout(LayoutKind.Explicit, Size = 256)]
+    private struct DiskGeometry
+    {
+        [FieldOffset(24)] public long Bytes;
     }
 
     /// <summary>MIB_IF_ROW2; only the fields used here.</summary>
@@ -242,11 +320,23 @@ public sealed partial class WindowsMachine : IMachine
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool DeviceIoControl(SafeFileHandle device, uint code, nint input, int inputSize, out DiskCounters output, int outputSize, out int returned, nint overlapped);
+    private static partial bool DeviceIoControl(SafeFileHandle device, uint code, nint input, int inputSize, out PerformanceCounters output, int outputSize, out int returned, nint overlapped);
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool DeviceIoControl(SafeFileHandle device, uint code, ref PropertyQuery input, int inputSize, out DeviceDescription output, int outputSize, out int returned, nint overlapped);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool DeviceIoControl(SafeFileHandle device, uint code, ref PropertyQuery input, int inputSize, [Out] byte[] output, int outputSize, out int returned, nint overlapped);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool DeviceIoControl(SafeFileHandle device, uint code, nint input, int inputSize, out DeviceNumber output, int outputSize, out int returned, nint overlapped);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool DeviceIoControl(SafeFileHandle device, uint code, nint input, int inputSize, out DiskGeometry output, int outputSize, out int returned, nint overlapped);
 
     [LibraryImport("iphlpapi.dll")]
     private static partial int GetIfTable2(out nint table);

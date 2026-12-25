@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QApplication, QLabel, QLineEdit, QWidget
 
 from tray_control import dialogs
 from tray_control.dialogs import _ServerForm
+from tray_control.pages.server import ServerPage
 from tray_control.pages.settings import SettingsPage
 from tray_control.server_list import ServerList
 from tray_control.style import style
@@ -48,6 +49,19 @@ class FakeCore(QObject):
         if name.startswith("_"):
             raise AttributeError(name)
         return lambda *values, **details: self.asked.append((name, values, details))
+
+
+def disk(name: str, percent: int = 1) -> dict:
+    """A disk as the core describes it."""
+    figures = {"percent": percent, "percentText": f"{percent}%", "read": "1 MB/s", "write": "0 KB/s", "values": [1, percent]}
+    return {"id": name, "name": name, "detail": "/mnt", "tip": name, "summary": f"{name} {percent}", **figures}
+
+
+def server_page(*disks: dict) -> dict:
+    """An online server's page with these disks."""
+    card = {"value": "1", "level": None, "caption": "", "values": [], "secondCaption": None, "secondValues": [], "top": 1}
+    page = {"alias": "a", "isThisPc": False, "name": "a", "state": "online", "stateText": "", "needsAttention": False, "detail": ""}
+    return {**page, "cards": [card] * 4, "disks": list(disks), "asksLinkSpeed": False, "storage": [], "docker": None, "connection": None}
 
 
 class ViewTests(HomeTest):
@@ -160,11 +174,6 @@ class ViewTests(HomeTest):
         window._server.renamed.emit("new")
         self.assertEqual(("new",), window._current)
 
-    def test_pasted_spaces_dont_count(self):
-        form = _ServerForm(self.core, None)
-        form._address.setText(" 10.0.0.5 ")
-        form._display_name.setText("  ")
-        self.assertEqual(("10.0.0.5", ""), (form.values()["address"], form.values()["displayName"]))
     def _last_change(self) -> dict:
         """What the settings were last asked to change to."""
         return [details for name, _, details in self.core.asked if name == "change_settings"][-1]
@@ -186,3 +195,33 @@ class ViewTests(HomeTest):
         again.close()
         self.assertFalse(self._last_change()["windowMaximized"])
 
+    def test_pasted_spaces_dont_count(self):
+        form = _ServerForm(self.core, None)
+        form._address.setText(" 10.0.0.5 ")
+        form._display_name.setText("  ")
+        self.assertEqual(("10.0.0.5", ""), (form.values()["address"], form.values()["displayName"]))
+
+    def test_many_disks_are_shown_in_part_until_asked_for(self):
+        page = ServerPage(self.core)
+        page.show_page(server_page(*[disk(f"sd{letter}") for letter in "abcdefgh"]))
+        self.assertEqual([line.id for line in page._disk_lines], ["sda", "sdb", "sdc", "sdd", "sde", "sdf"])
+        page._toggle_disks()
+        self.assertEqual(8, len(page._disk_lines))
+        page._toggle_disks()
+        self.assertEqual(6, len(page._disk_lines))
+
+    def test_a_disks_figures_change_in_place(self):
+        page = ServerPage(self.core)
+        page.show_page(server_page(disk("sda"), disk("sdb")))
+        first = page._disk_lines[0]
+        reading = {"alias": "a", "cards": None, "operations": None}
+        page.show_reading({**reading, "disks": [disk("sda", 94), disk("sdb")]})
+        self.assertIs(first, page._disk_lines[0])
+        self.assertEqual("94%", first._percent.text())
+        page.show_reading({**reading, "disks": [disk("sda"), disk("sdb"), disk("sdc")]})
+        self.assertEqual(3, len(page._disk_lines))
+
+    def test_one_disk_has_no_list(self):
+        page = ServerPage(self.core)
+        page.show_page(server_page())
+        self.assertTrue(page._disk_list.isHidden())

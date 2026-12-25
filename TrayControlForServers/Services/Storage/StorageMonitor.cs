@@ -12,26 +12,27 @@ internal static class StorageMonitor
 
     /// <summary>Look now and then until <paramref name="stop"/>.</summary>
     /// <param name="read">
-    /// The partitions now, or null when there was no answer in time. A disk that hangs would hold up every later
+    /// What is there now, or null when there was no answer in time. A disk that hangs would hold up every later
     /// look as well, so that is the last one until the next connection.
     /// </param>
     /// <param name="changed">Runs after what the user sees of it changed.</param>
-    public static async Task WatchAsync(Server server, Func<Task<IReadOnlyList<Partition>?>> read, TimeProvider time, Action changed, CancellationToken stop)
+    public static async Task WatchAsync(Server server, Func<Task<StorageLook?>> read, TimeProvider time, Action changed, CancellationToken stop)
     {
         try
         {
             while (true)
             {
-                var partitions = await read();
+                var found = await read();
                 stop.ThrowIfCancellationRequested();
-                bool same = Partition.LookSame(server.Partitions, partitions ?? []);
-                if (!same)
+                var (partitions, disks) = found ?? StorageLook.Nothing;
+                if (!Partition.LookSame(server.Partitions, partitions) || !DiskFacts.AreSame(server.Disks, disks))
                 {
-                    server.Partitions = partitions ?? [];
+                    server.Partitions = partitions;
+                    server.Disks = disks;
                     changed();
                 }
 
-                if (partitions == null)
+                if (found == null)
                 {
                     Logger.Info("{Server} didn't say how full its storage is", server.Alias);
                     return;

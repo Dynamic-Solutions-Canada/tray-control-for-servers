@@ -66,6 +66,13 @@
                 </Grid>
             </StackPanel>
 
+            <StackPanel x:Name="DisksSection" Spacing="8" Visibility="Collapsed">
+                <TextBlock l10n:Localize.Text="disks.title" Style="{StaticResource SectionHeaderStyle}" />
+                <Border Style="{StaticResource CardBorderStyle}">
+                    <StackPanel x:Name="DisksPanel" Spacing="12" />
+                </Border>
+            </StackPanel>
+
             <StackPanel x:Name="StorageSection" Spacing="8" Visibility="Collapsed">
                 <TextBlock l10n:Localize.Text="disk.title" Style="{StaticResource SectionHeaderStyle}" />
                 <Border Style="{StaticResource CardBorderStyle}">

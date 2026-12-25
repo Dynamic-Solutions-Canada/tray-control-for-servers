@@ -38,9 +38,9 @@ This repo follows the shared standards at https://github.com/Dynamic-Solutions-C
 | Start, stop, restart, recreate, up, down and remove: the menus and the question first, the progress | `Controls/DockerActions.cs`, `DockerOperationView.cs` |
 | Picking which containers to update | `Controls/UpdateDialog.cs` |
 | The three-dot button and its menu items | `Controls/RowMenu.cs` |
-| Storage: what is asked, how the answer is read, when a partition is nearly full, and when it is looked at | `Services/Storage/*` |
+| Storage and disks: what is asked, how the answer is read, when a partition is nearly full, and when it is looked at | `Services/Storage/*` |
 | What needs the user, in the lists: the note under a name, and the popup's "Needs attention" list | `Controls/AttentionVisuals.cs`, `AttentionList.cs` |
-| Every partition, on a server's page | `Controls/StorageList.cs` |
+| Every partition and every disk, on a server's page; the grid both are in | `Controls/StorageList.cs`, `DiskList.cs`, `LineGrid.cs` |
 | Reading and editing the SSH config | `Services/Config/*` |
 | Settings (the kit's versioned store, with Reset) | `ViewModels/UserSettings.cs`, `Classes/SettingsManager.cs`, `Classes/SettingsMigrations.cs` |
 | Interface text (7 languages) | `Localization/Catalogs/*.json`, `Classes/AppLanguages.cs` |
@@ -64,6 +64,7 @@ This repo follows the shared standards at https://github.com/Dynamic-Solutions-C
 - **A server that isn't Linux** connects but shows "No readings", which is not a warning. Terminal works everywhere.
 - **Server order:** dragging a server on Overview, or Move up and Move down in its menu, sets the order everywhere. It is the app's own setting; the SSH config is never rearranged, because order there can decide which options apply. New servers come last.
 - **Server layout:** Line graphs (default), Bar graphs, Graph boxes or Tiles, one setting for the popup and Overview, chosen with the buttons at the top of either. All but Tiles show the last minute.
+- **Several disks:** a list shows the busiest disk's percentage and all disks' rate, as for one. A server's page names the busiest beside its graph's figure and lists each disk by name (never by activity, so none moves), the first six until the user asks for all. Containers have no disks of their own to list.
 - **Limits:** servers don't report a disk's highest speed, so its percentage is how much of the time the busiest disk was working. The network percentage is the fuller direction of the busiest card against its link speed; where a card in use has no known speed (most virtual machines, containers), the server's page asks for it and Edit keeps it (`AddedServer.LinkMegabits`), and until then only the rate shows. A speed the server reports always wins. This PC on Wi-Fi shows only the rate.
 - **Containers** are measured from their control group (their own use, against their own limits), because `/proc` there shows the whole host.
 - **Docker and storage:** by itself the app only looks; it starts, stops, pulls, recreates or removes something only when the user picks that. Every rule, such as what counts as failing, as an update or as nearly full, is in [.agents/guides/docker-and-storage.md](.agents/guides/docker-and-storage.md): read it before changing either.

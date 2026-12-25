@@ -11,7 +11,7 @@ namespace TrayControlForServers.Controls;
 public static class AttentionVisuals
 {
     /// <summary>Segoe Fluent's warning triangle, up arrow and hard drive.</summary>
-    private const string ProblemGlyph = "\uE7BA", UpdateGlyph = "\uE74A", DiskGlyph = "\uEDA2";
+    private const string ProblemGlyph = "\uE7BA", UpdateGlyph = "\uE74A";
 
     /// <summary>An amber triangle for a problem, or an accent arrow for an update.</summary>
     public static FontIcon Icon(bool isProblem, double size) =>
@@ -56,7 +56,7 @@ public static class AttentionVisuals
         {
             if (mark.Icon != AttentionIcon.None)
             {
-                Add(line, mark.Icon == AttentionIcon.Disk ? BuildIcon(DiskGlyph, "SystemFillColorCautionBrush", 12) : Icon(mark.Icon == AttentionIcon.Problem, 12), GridLength.Auto);
+                Add(line, mark.Icon == AttentionIcon.Disk ? BuildIcon(ServerVisuals.DiskGlyph, "SystemFillColorCautionBrush", 12) : Icon(mark.Icon == AttentionIcon.Problem, 12), GridLength.Auto);
             }
 
             Add(line, Text(mark.Text), mark.CanShorten ? new GridLength(1, GridUnitType.Star) : GridLength.Auto);

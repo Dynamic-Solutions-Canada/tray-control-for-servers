@@ -23,12 +23,19 @@ public sealed record DemoServer(string? Os, int Cores, double MemoryGb, double C
 
     public IReadOnlyList<DemoPartition> Partitions { get; init; } = [];
 
+    /// <summary>Its disks, in place of the figures for its one disk; empty for one.</summary>
+    public IReadOnlyList<DemoDisk> Disks { get; init; } = [];
+
     /// <summary>What ssh would write for a server that can't be reached.</summary>
     public string Error { get; init; } = "Connection timed out";
 }
 
 /// <summary>A pretend partition.</summary>
 public sealed record DemoPartition(string Path, long UsedGb, long FreeGb);
+
+/// <summary>A pretend disk.</summary>
+/// <param name="Folder">The partition that is on it, or null for one that shares its storage with others.</param>
+public sealed record DemoDisk(string Name, double Busy, double ReadMb, double WriteMb, string Model = "", long SizeGb = 0, string? Folder = null);
 
 /// <summary>A pretend container.</summary>
 /// <param name="Stack">Its compose project, or empty for one that was started by itself.</param>
@@ -73,11 +80,16 @@ public sealed partial class DemoSshLauncher(DemoFixture fixture) : ISshLauncher
         /// <summary>The containers that were removed. One of a stack comes back when that is started from its folder.</summary>
         private readonly HashSet<string> _removed = [];
 
-        private double _seconds, _busy, _diskBusy, _read, _written, _received, _sent;
+        private double _seconds, _busy, _received, _sent;
+
+        /// <summary>What each disk has done so far.</summary>
+        private readonly (DemoDisk Disk, double Busy, double Read, double Written)[] _disks;
 
         public DemoChannel(DemoServer? server, string alias)
         {
             _server = server ?? new DemoServer(null, 1, 1, 0, 0, 0, 0, 0, 0, 0);
+
+            _disks = [.. (_server.Disks.Count > 0 ? _server.Disks : [new DemoDisk("sda", _server.DiskBusy, _server.ReadMb, _server.WriteMb)]).Select(d => (d, 0.0, 0.0, 0.0))];
 
             // The same server draws a similar graph in every language's capture.
             _random = new Random(alias.Sum(c => c));
@@ -239,7 +251,11 @@ public sealed partial class DemoSshLauncher(DemoFixture fixture) : ISshLauncher
         }
 
         private string[] StorageAnswer() =>
-            [.. _server.Partitions.Select(p => Invariant($"m|ext4|{p.Path}|{p.UsedGb * 1024 * 1024}|{p.FreeGb * 1024 * 1024}|{p.Path}"))];
+        [
+            .. _server.Disks.Select(d => Invariant($"d|{d.Name}|{d.SizeGb * 1024 * 1024 * 2}|{d.Model}")),
+            .. _server.Partitions.Select(p => Invariant($"m|ext4|{p.Path}|{p.UsedGb * 1024 * 1024}|{p.FreeGb * 1024 * 1024}|{p.Path}")),
+            .. _server.Disks.Where(d => d.Folder != null).Select(d => $"o|{d.Name}|{d.Folder}"),
+        ];
 
         /// <summary>What the scripts in <see cref="DockerScript"/> would answer. An image's name stands in for its digest.</summary>
         private string[] DockerAnswer(string job)
@@ -285,9 +301,13 @@ public sealed partial class DemoSshLauncher(DemoFixture fixture) : ISshLauncher
             _seconds = now;
 
             _busy += elapsed * _server.Cores * Math.Min(1, Vary(_server.Cpu) / 100);
-            _diskBusy += elapsed * 1000 * Math.Min(1, Vary(_server.DiskBusy) / 100);
-            _read += elapsed * Vary(_server.ReadMb) * Megabyte;
-            _written += elapsed * Vary(_server.WriteMb) * Megabyte;
+            for (int i = 0; i < _disks.Length; i++)
+            {
+                var (disk, busy, read, written) = _disks[i];
+                _disks[i] = (disk, busy + elapsed * 1000 * Math.Min(1, Vary(disk.Busy) / 100),
+                    read + elapsed * Vary(disk.ReadMb) * Megabyte, written + elapsed * Vary(disk.WriteMb) * Megabyte);
+            }
+
             _received += elapsed * Vary(_server.ReceivedMb) * Megabyte;
             _sent += elapsed * Vary(_server.SentMb) * Megabyte;
 
@@ -297,7 +317,7 @@ public sealed partial class DemoSshLauncher(DemoFixture fixture) : ISshLauncher
                 "@uptime", Invariant($"{now:0.00} 0"),
                 "@cpu", Invariant($"cpu {_busy * 100:0} 0 0 0 0 0 0 0"),
                 "@memory", Invariant($"MemTotal: {totalKb:0}"), Invariant($"MemAvailable: {totalKb * (1 - _server.Memory / 100):0}"),
-                "@io", Invariant($"8 0 sda 1 0 {_read / 512:0} 1 1 0 {_written / 512:0} 1 0 {_diskBusy:0} 1"),
+                "@io", .. _disks.Select((d, i) => Invariant($"8 {i * 16} {d.Disk.Name} 1 0 {d.Read / 512:0} 1 1 0 {d.Written / 512:0} 1 0 {d.Busy:0} 1")),
                 Invariant($"eth0: {_received:0} 1 0 0 0 0 0 0 {_sent:0} 1 0 0 0 0 0 0"),
             ];
         }

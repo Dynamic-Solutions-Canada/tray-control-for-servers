@@ -91,25 +91,32 @@ public sealed record Confirmation(string Title, string Body, string Button);
 
 /// <summary>A server's new figures. Only sent while a window shows them.</summary>
 /// <param name="Cards">The same in detail when its page is open, otherwise null.</param>
+/// <param name="Disks">Its disks when its page is open, otherwise null.</param>
 /// <param name="Operations">What is being done to its containers, when its page is open and something is; otherwise null.</param>
-public sealed record ReadingMessage(string Alias, IReadOnlyList<Figure> Figures, IReadOnlyList<Card>? Cards, IReadOnlyList<Operation>? Operations) : Message;
+public sealed record ReadingMessage(string Alias, IReadOnlyList<Figure> Figures, IReadOnlyList<Card>? Cards, IReadOnlyList<DiskRow>? Disks, IReadOnlyList<Operation>? Operations) : Message;
 
 // ── A server's page ─────────────────────────────────────────────────────
 /// <summary>The open server's page, sent whenever something about it but the figures changes.</summary>
 /// <param name="Detail">Why it isn't read, or its system; empty for neither.</param>
 /// <param name="Cards">CPU, memory, disk and network.</param>
+/// <param name="Disks">Each disk by itself; empty where there is only one.</param>
 /// <param name="AsksLinkSpeed">True when only the user can say how fast its network link is, and hasn't.</param>
 /// <param name="Docker">Its containers, or null for no such section.</param>
 /// <param name="Connection">Its entry in the SSH config, or null for this computer.</param>
 public sealed record PageMessage(string Alias, bool IsThisPc, string Name, string State, string StateText, bool NeedsAttention, string Detail,
-    IReadOnlyList<Card> Cards, bool AsksLinkSpeed, IReadOnlyList<StorageRow> Storage, DockerSection? Docker, ConnectionSection? Connection) : Message;
+    IReadOnlyList<Card> Cards, IReadOnlyList<DiskRow> Disks, bool AsksLinkSpeed, IReadOnlyList<StorageRow> Storage, DockerSection? Docker, ConnectionSection? Connection) : Message;
 
 /// <param name="Values">The filled line, oldest first.</param>
 /// <inheritdoc cref="UsageDetail"/>
 public sealed record Card(string Value, string? Level, string Caption, IReadOnlyList<double> Values, string? SecondCaption, IReadOnlyList<double> SecondValues, double Top);
 
+/// <inheritdoc cref="DiskLine"/>
+public sealed record DiskRow(string Id, string Name, string Detail, string Tip, double Percent, string PercentText, string Read, string Write,
+    IReadOnlyList<double> Values, string Summary);
+
+/// <param name="Icon">"folder" or "disk".</param>
 /// <param name="Space">What is left, in words.</param>
-public sealed record StorageRow(string Path, int Percent, string PercentText, string Space, bool IsNearlyFull, string Summary);
+public sealed record StorageRow(string Icon, string Path, int Percent, string PercentText, string Space, bool IsNearlyFull, string Summary);
 
 /// <param name="Message">What to say in place of the stacks, or null.</param>
 /// <param name="Note">What to say above them as well, or null.</param>

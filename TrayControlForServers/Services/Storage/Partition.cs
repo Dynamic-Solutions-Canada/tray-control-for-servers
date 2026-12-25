@@ -5,6 +5,9 @@ namespace TrayControlForServers.Services.Storage;
 /// <param name="FreeBytes">What ordinary programs can still use; a file system may keep more for the administrator.</param>
 public sealed record Partition(string Path, long UsedBytes, long FreeBytes)
 {
+    /// <summary>True for a folder on a server; a pool and a drive of this PC have a name instead.</summary>
+    public bool IsFolder => Path.StartsWith('/');
+
     public long TotalBytes => UsedBytes + FreeBytes;
 
     /// <summary>How full it is, rounded up like the servers' own <c>df</c>.</summary>

@@ -21,7 +21,12 @@ public sealed record ServerReading(
     /// report a disk's highest speed, so this is what stands for "full"; an SSD does several things at once
     /// and can have room left at 100.
     /// </summary>
-    public double? DiskBusyPercent { get; init; }
+    public double? DiskBusyPercent => BusiestDisk?.BusyPercent;
+
+    public DiskUse? BusiestDisk => Disks.MaxBy(disk => disk.BusyPercent);
+
+    /// <summary>What each disk did. In a container, these are its whole machine's.</summary>
+    public IReadOnlyList<DiskUse> Disks { get; init; } = [];
 
     /// <summary>What each network link in use carried.</summary>
     public IReadOnlyList<LinkTraffic> Links { get; init; } = [];
@@ -56,25 +61,25 @@ public sealed record ServerReading(
             Rate(previous.NetworkSentBytes, next.NetworkSentBytes, seconds))
         {
             Seconds = seconds,
-            DiskBusyPercent = DiskBusy(previous, next, seconds),
+            Disks = DisksOf(previous, next, seconds),
             Links = TrafficOf(previous, next, seconds),
         };
     }
 
-    private static double? DiskBusy(ServerSample previous, ServerSample next, double seconds)
+    private static List<DiskUse> DisksOf(ServerSample previous, ServerSample next, double seconds)
     {
-        double? busiest = null;
-        foreach (var (disk, milliseconds) in next.DiskBusyMilliseconds)
+        var disks = new List<DiskUse>();
+        foreach (var disk in next.Disks)
         {
             // A disk that was just plugged in has nothing to compare with yet.
-            if (previous.DiskBusyMilliseconds.TryGetValue(disk, out double before))
+            if (previous.Disks.FirstOrDefault(d => d.Name == disk.Name) is { } before)
             {
-                double percent = Math.Clamp((milliseconds - before) / (seconds * 1000) * 100, 0, 100);
-                busiest = Math.Max(busiest ?? 0, percent);
+                double percent = Math.Clamp((disk.BusyMilliseconds - before.BusyMilliseconds) / (seconds * 1000) * 100, 0, 100);
+                disks.Add(new DiskUse(disk.Name, percent, Rate(before.ReadBytes, disk.ReadBytes, seconds), Rate(before.WrittenBytes, disk.WrittenBytes, seconds)));
             }
         }
 
-        return busiest;
+        return disks;
     }
 
     /// <summary>A link carries its full speed in each direction at once, so its fuller direction counts.</summary>
@@ -125,6 +130,10 @@ public sealed record ServerReading(
     /// <summary>Bytes per second; 0 when a counter went back (a disk or network card was removed, or wrapped).</summary>
     private static double Rate(long previous, long next, double seconds) => Math.Max(0, next - previous) / seconds;
 }
+
+/// <summary>What a disk did, and how much of the time it was working, 0 to 100.</summary>
+/// <param name="Name">See <see cref="DiskCounters"/>.</param>
+public sealed record DiskUse(string Name, double BusyPercent, double ReadPerSecond, double WritePerSecond);
 
 /// <summary>What a network link carried in its fuller direction, and its speed, or null when the machine doesn't know it.</summary>
 public sealed record LinkTraffic(double BytesPerSecond, int? LinkMegabits);

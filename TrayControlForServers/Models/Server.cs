@@ -89,6 +89,9 @@ public sealed class Server(SshHost? host)
     /// <summary>Its storage, fullest first; empty until it is known.</summary>
     public IReadOnlyList<Partition> Partitions { get; set; } = [];
 
+    /// <summary>What is known about its disks besides their readings; empty until it is known.</summary>
+    public IReadOnlyList<DiskFacts> Disks { get; set; } = [];
+
     /// <summary>When the user wants to hear about a partition.</summary>
     public DiskLimits DiskLimits { get; set; } = DiskLimits.Default;
 
@@ -102,6 +105,7 @@ public sealed class Server(SshHost? host)
     {
         Docker = null;
         Partitions = [];
+        Disks = [];
         Reading = null;
         History.Clear();
     }

@@ -92,6 +92,26 @@
           "usedGb": 485,
           "freeGb": 15
         }
+      ],
+      "disks": [
+        {
+          "name": "nvme0n1",
+          "busy": 62,
+          "readMb": 38,
+          "writeMb": 22,
+          "model": "Samsung SSD 990 PRO 1TB",
+          "sizeGb": 931,
+          "folder": "/data"
+        },
+        {
+          "name": "sda",
+          "busy": 2,
+          "readMb": 0,
+          "writeMb": 0.1,
+          "model": "QEMU HARDDISK",
+          "sizeGb": 64,
+          "folder": "/"
+        }
       ]
     },
     "media": {
@@ -114,7 +134,62 @@
           "hasUpdate": true
         }
       ],
-      "linkMegabits": -1
+      "linkMegabits": -1,
+      "disks": [
+        {
+          "name": "nvme0n1",
+          "busy": 9,
+          "readMb": 0.4,
+          "writeMb": 1.2,
+          "model": "WD_BLACK SN850X 1000GB",
+          "sizeGb": 931,
+          "folder": "/"
+        },
+        {
+          "name": "sda",
+          "busy": 94,
+          "readMb": 118,
+          "writeMb": 0,
+          "model": "ST8000DM004-2U91",
+          "sizeGb": 7452,
+          "folder": "/mnt/films"
+        },
+        {
+          "name": "sdb",
+          "busy": 3,
+          "readMb": 0,
+          "writeMb": 0,
+          "model": "ST8000DM004-2CX1",
+          "sizeGb": 7452,
+          "folder": "/mnt/a-rather-long-name/for-a-folder/with-series"
+        },
+        {
+          "name": "sdc",
+          "busy": 0,
+          "readMb": 0,
+          "writeMb": 0,
+          "model": "HGST HDN724040AL",
+          "sizeGb": 3726,
+          "folder": "/mnt/music"
+        },
+        {
+          "name": "sdd",
+          "busy": 0,
+          "readMb": 0,
+          "writeMb": 0,
+          "model": "",
+          "sizeGb": 3726
+        },
+        {
+          "name": "sde",
+          "busy": 1,
+          "readMb": 0,
+          "writeMb": 0.1,
+          "model": "WDC WD40EFRX-68N",
+          "sizeGb": 3726,
+          "folder": "/mnt/photos"
+        }
+      ]
     },
     "backup": {
       "os": "Debian GNU/Linux 13 (trixie)",
@@ -126,7 +201,121 @@
       "readMb": 0,
       "writeMb": 0.3,
       "receivedMb": 0.3,
-      "sentMb": 0
+      "sentMb": 0,
+      "disks": [
+        {
+          "name": "sda",
+          "busy": 78,
+          "readMb": 0,
+          "writeMb": 96,
+          "model": "WDC WD80EFZZ-68B",
+          "sizeGb": 7452
+        },
+        {
+          "name": "sdb",
+          "busy": 81,
+          "readMb": 0,
+          "writeMb": 90,
+          "model": "WDC WD80EFZZ-68B",
+          "sizeGb": 7452
+        },
+        {
+          "name": "sdc",
+          "busy": 30,
+          "readMb": 0,
+          "writeMb": 12,
+          "model": "WDC WD80EFZZ-68B",
+          "sizeGb": 7452
+        },
+        {
+          "name": "sdd",
+          "busy": 78,
+          "readMb": 0,
+          "writeMb": 96,
+          "model": "WDC WD80EFZZ-68B",
+          "sizeGb": 7452
+        },
+        {
+          "name": "sde",
+          "busy": 81,
+          "readMb": 0,
+          "writeMb": 90,
+          "model": "WDC WD80EFZZ-68B",
+          "sizeGb": 7452
+        },
+        {
+          "name": "sdf",
+          "busy": 30,
+          "readMb": 0,
+          "writeMb": 12,
+          "model": "WDC WD80EFZZ-68B",
+          "sizeGb": 7452
+        },
+        {
+          "name": "sdg",
+          "busy": 78,
+          "readMb": 0,
+          "writeMb": 96,
+          "model": "WDC WD80EFZZ-68B",
+          "sizeGb": 7452
+        },
+        {
+          "name": "sdh",
+          "busy": 81,
+          "readMb": 0,
+          "writeMb": 90,
+          "model": "WDC WD80EFZZ-68B",
+          "sizeGb": 7452
+        },
+        {
+          "name": "sdi",
+          "busy": 30,
+          "readMb": 0,
+          "writeMb": 12,
+          "model": "WDC WD80EFZZ-68B",
+          "sizeGb": 7452
+        },
+        {
+          "name": "sdj",
+          "busy": 78,
+          "readMb": 0,
+          "writeMb": 96,
+          "model": "WDC WD80EFZZ-68B",
+          "sizeGb": 7452
+        },
+        {
+          "name": "sdk",
+          "busy": 81,
+          "readMb": 0,
+          "writeMb": 90,
+          "model": "WDC WD80EFZZ-68B",
+          "sizeGb": 7452
+        },
+        {
+          "name": "sdl",
+          "busy": 30,
+          "readMb": 0,
+          "writeMb": 12,
+          "model": "WDC WD80EFZZ-68B",
+          "sizeGb": 7452
+        },
+        {
+          "name": "sdm",
+          "busy": 78,
+          "readMb": 0,
+          "writeMb": 96,
+          "model": "WDC WD80EFZZ-68B",
+          "sizeGb": 7452
+        },
+        {
+          "name": "sdn",
+          "busy": 81,
+          "readMb": 0,
+          "writeMb": 90,
+          "model": "WDC WD80EFZZ-68B",
+          "sizeGb": 7452
+        }
+      ]
     },
     "staging": {
       "os": null,

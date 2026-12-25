@@ -6,6 +6,11 @@ namespace TrayControlForServers.Services.Metrics;
 /// <summary>One network link's counters, with the speed they are measured against, or null when the machine doesn't know it.</summary>
 public sealed record LinkCounters(string Name, int? LinkMegabits, long ReceivedBytes, long SentBytes);
 
+/// <summary>One disk's counters.</summary>
+/// <param name="Name">What the system calls it ("sda"); only its number on this PC.</param>
+/// <param name="BusyMilliseconds">How long it has been working.</param>
+public sealed record DiskCounters(string Name, long ReadBytes, long WrittenBytes, double BusyMilliseconds);
+
 /// <summary>
 /// The counters from one reading. All but memory only ever count up, so a rate comes from two samples
 /// (<see cref="ServerReading.Between"/>).
@@ -25,10 +30,10 @@ public sealed record ServerSample(
     long NetworkSentBytes)
 {
     /// <summary>
-    /// How long each disk has been working, in milliseconds. A container sees its whole machine's disks:
-    /// Linux keeps no such figure per container.
+    /// Each disk by itself. A container sees its whole machine's disks: Linux doesn't say how busy a container
+    /// keeps them.
     /// </summary>
-    public IReadOnlyDictionary<string, double> DiskBusyMilliseconds { get; init; } = new Dictionary<string, double>();
+    public IReadOnlyList<DiskCounters> Disks { get; init; } = [];
 
     /// <summary>The network links in use.</summary>
     public IReadOnlyList<LinkCounters> Links { get; init; } = [];
@@ -47,7 +52,7 @@ public sealed record ServerSample(
     {
         var sections = ProbeSections.Split(answer);
         var io = sections.Lines("io");
-        var disks = DiskCounters.Parse(io);
+        var disks = DiskTable.Parse(io);
         var traffic = NetworkTraffic(io, info);
 
         double cpuBusy = info.IsContainer ? ContainerCpuSeconds(sections) : HostCpuSeconds(sections.First("cpu"));
@@ -58,7 +63,7 @@ public sealed record ServerSample(
         return new ServerSample(Number(Fields(sections.First("uptime")), 0), cpuBusy, capacity, used, total, read, written,
             traffic.Values.Sum(t => t.Received), traffic.Values.Sum(t => t.Sent))
         {
-            DiskBusyMilliseconds = disks.BusyMilliseconds(),
+            Disks = disks.Counters(),
             Links = LinksInUse(traffic, info),
         };
     }
@@ -186,20 +191,21 @@ public sealed record ServerSample(
 
     // ── Disks ───────────────────────────────────────────────────────────
     /// <summary>The disks in /proc/diskstats, and which of them to count.</summary>
-    private sealed class DiskCounters
+    private sealed class DiskTable
     {
         private sealed record Disk(string Number, string Name, long Read, long Written, double BusyMilliseconds);
 
-        private static readonly Regex NotADisk = new("^(loop|ram|zram|sr|fd|nbd)", RegexOptions.CultureInvariant | RegexOptions.Compiled);
-        private static readonly Regex Layered = new("^(dm-|md|drbd|bcache)", RegexOptions.CultureInvariant | RegexOptions.Compiled);
+        /// <summary>Among them the small start-up areas of built-in flash storage, which look like disks of their own.</summary>
+        private static readonly Regex NotADisk = new(@"^(loop|ram|zram|sr|fd|nbd|mmcblk\d+(boot|rpmb))", RegexOptions.CultureInvariant | RegexOptions.Compiled);
+        private static readonly Regex Layered = new(@"^(dm-|md|drbd|bcache|zd\d)", RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
         private readonly List<Disk> _counted = [];
 
         /// <summary>
-        /// Keep whole disks only: a partition, an encrypted or LVM volume and a RAID set repeat the
+        /// Keep whole disks only: a partition, an encrypted, LVM or ZFS volume and a RAID set repeat the
         /// traffic of the disks under them. When a server shows nothing but layered devices, those count.
         /// </summary>
-        public static DiskCounters Parse(IEnumerable<string> lines)
+        public static DiskTable Parse(IEnumerable<string> lines)
         {
             var all = new List<Disk>();
             foreach (string line in lines)
@@ -215,14 +221,14 @@ public sealed record ServerSample(
             var names = all.Select(d => d.Name).ToHashSet(StringComparer.Ordinal);
             var whole = all.Where(d => !Layered.IsMatch(d.Name) && !IsPartition(d.Name, names)).ToList();
 
-            var result = new DiskCounters();
+            var result = new DiskTable();
             result._counted.AddRange(whole.Count > 0 ? whole : all);
             return result;
         }
 
         public (long Read, long Written) HostTotals() => (_counted.Sum(d => d.Read), _counted.Sum(d => d.Written));
 
-        public IReadOnlyDictionary<string, double> BusyMilliseconds() => _counted.ToDictionary(d => d.Name, d => d.BusyMilliseconds, StringComparer.Ordinal);
+        public IReadOnlyList<DiskCounters> Counters() => [.. _counted.Select(d => new DiskCounters(d.Name, d.Read, d.Written, d.BusyMilliseconds))];
 
         /// <summary>The container's own share of the same disks, from io.stat ("8:0 rbytes=1 wbytes=2 ...").</summary>
         public (long Read, long Written) ContainerTotals(IEnumerable<string> ioStat)

@@ -12,6 +12,6 @@ public interface IMachine
     /// <summary>Its counters now.</summary>
     ServerSample Sample();
 
-    /// <summary>Its built-in drives and how full they are, fullest first.</summary>
-    IReadOnlyList<Partition> Partitions();
+    /// <summary>Its built-in drives and how full they are, and its disks.</summary>
+    StorageLook Storage();
 }
