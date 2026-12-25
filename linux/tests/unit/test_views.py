@@ -7,7 +7,7 @@ from linux_app_kit.promo_service import PromoService
 from PySide6.QtCore import QObject, QPoint, QPointF, Qt, QTimer, Signal
 from PySide6.QtGui import QGuiApplication, QWheelEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QLineEdit, QWidget
+from PySide6.QtWidgets import QApplication, QLabel, QLineEdit, QWidget
 
 from tray_control import dialogs
 from tray_control.dialogs import _ServerForm
@@ -92,6 +92,21 @@ class ViewTests(HomeTest):
 
             QTimer.singleShot(50, answer)
             self.assertEqual(is_wanted, dialogs.confirm(parent, "Delete?", "It can't be undone.", "Delete"))
+
+    def test_a_long_question_shows_all_its_text(self):
+        """The last paragraph says how to get back what goes."""
+        body = "Affected: one, two\n\n" + "Its containers are stopped and removed. " * 6 + "\n\nThe stack stays listed."
+        heights = []
+
+        def look():
+            dialog = QApplication.activeModalWidget()
+            text = next(text for text in dialog.findChildren(QLabel) if text.text() == body)
+            heights.extend((text.heightForWidth(text.width()), text.height()))
+            dialog.reject()
+
+        QTimer.singleShot(50, look)
+        dialogs.confirm(QWidget(), "Take it down?", body, "Compose down")
+        self.assertEqual(heights[0], heights[1])
 
     def test_tab_reaches_a_dialogs_buttons_last(self):
         parent = QWidget()

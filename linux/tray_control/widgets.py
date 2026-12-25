@@ -90,7 +90,8 @@ def label(text: str = "", kind: str = "body", is_quiet: bool = False, wraps: boo
     result.setProperty("quiet", is_quiet or kind == "caption")
     if wraps:
         result.setWordWrap(True)
-        policy = QSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        # Not Fixed: that caps it at the height Qt guesses before the width is known, and cuts off a long text.
+        policy = QSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         policy.setHeightForWidth(True)
         result.setSizePolicy(policy)
     if is_selectable:
