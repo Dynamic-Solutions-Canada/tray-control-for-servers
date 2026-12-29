@@ -28,7 +28,7 @@ Every screenshot is a capture per listing locale (en-US, es-ES, fr-FR, de-DE, zh
 - **Sample data:** server names are short words that are the same in every language, and system names are product names, so there is no per-locale fixture.
 - **What the app does not translate:** nothing in these screens; every catalog string has its translation in all six languages (a few, such as Terminal and GB, are the same word in some languages).
 - **The app's language** is set by the script in `settings.json` (`Language`), so it never depends on Windows' language list.
-- **No translated text in the script:** `capture/shots.ps1` finds everything by automation ID (`FlyoutHeader`, `DetailsButton`, `ServerNavItem_<name>`, `AddServerNavItem`, `ServerNameBox`) or the tray tooltip's app name, which is not translated.
+- **No translated text in the script:** `capture/shots.ps1` finds everything by automation ID (`FlyoutHeader`, `DetailsButton`, `ServerNavItem_<name>`, `Stack_<name>`, `AddServerNavItem`, `ServerNameBox`) or the tray tooltip's app name, which is not translated.
 
 All seven languages are captured in one throwaway session on the `win11` test VM by windows-build-tools' `vm/app-test/capture-locales.sh` (its README, "Localized captures"), with this repo's two hooks. From the repo root, with the newest dev package built (`npm run package:desktop:dev`):
 

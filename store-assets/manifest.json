@@ -33,11 +33,18 @@
       "file": "screenshots/{locale}/03-server-dark.png",
       "source": "raw/microsoft/{locale}/02-server-dark.png",
       "theme": "dark",
-      "caption": "A server's page: the last minute as graphs.",
-      "alt": "The database server's page in the dark theme: online, with its system's name, a Terminal button, and graphs of the last minute of its CPU, memory, disk and network."
+      "caption": "A server's page: the last minute as graphs, and every disk.",
+      "alt": "The database server's page in the dark theme: online, with its system's name, a Terminal button, graphs of the last minute of its CPU, memory, disk activity and network, and each of its disks below."
     },
     {
-      "file": "screenshots/{locale}/04-editor-dark.png",
+      "file": "screenshots/{locale}/04-docker-dark.png",
+      "source": "raw/microsoft/{locale}/04-docker-dark.png",
+      "theme": "dark",
+      "caption": "Docker containers by stack: see, update and restart them.",
+      "alt": "The web server's page in the dark theme, at its Docker section: the compose stacks grouped into those with updates, healthy ones and stopped ones, with a search box, a filter and a sort order above, and one stack open to show its containers."
+    },
+    {
+      "file": "screenshots/{locale}/05-editor-dark.png",
       "source": "raw/microsoft/{locale}/03-editor-dark.png",
       "theme": "dark",
       "caption": "Add a server without editing a text file.",

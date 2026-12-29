@@ -1,6 +1,6 @@
 # Microsoft Store listing text
 
-`listings.json` is the listing text in the shared `schemaVersion: 1` / `locales` shape (LIST-3), for the app's nine locale identities: `en-US`, `en-CA`, `es-ES`, `fr-FR`, `fr-CA`, `de-DE`, `zh-CN`, `pt-BR` and `ja-JP` (the same set the package manifest declares). Seven records hold wording; `en-CA` is `{ "copyFrom": "en-US" }` and `fr-CA` is `{ "copyFrom": "fr-FR" }`, matching the app's own catalogs. Fields are semantic names, not Partner Center CSV field IDs: when importing, merge into the real Partner Center export and keep its opaque `Field`/`ID` cells. The Store workflow uploads packages, release notes, and the screenshots with each locale's captions from this file; the rest of the listing text is entered by hand in Partner Center from it (LIST-9).
+`listings.json` is the listing text in the shared `schemaVersion: 1` / `locales` shape (LIST-3), for the app's nine locale identities: `en-US`, `en-CA`, `es-ES`, `fr-FR`, `fr-CA`, `de-DE`, `zh-CN`, `pt-BR` and `ja-JP` (the same set the package manifest declares). Seven records hold wording; `en-CA` is `{ "copyFrom": "en-US" }` and `fr-CA` is `{ "copyFrom": "fr-FR" }`, matching the app's own catalogs. Fields are semantic names, not Partner Center CSV field IDs: when importing, merge into the real Partner Center export and keep its opaque `Field`/`ID` cells. The Store workflow uploads packages, release notes, the screenshots with each locale's captions, and the listing text from this file (LIST-9).
 
 Release notes are not in this file. Each version's "What's new" text is `release-notes/<version>.md` (`en-US`) plus one `release-notes/<version>.<identity>.md` per other wording catalog, the same text the GitHub Release uses (REL-6, LIST-10).
 
@@ -12,11 +12,11 @@ Translated wording uses the same terms as the in-app catalogs (`TrayControlForSe
 
 | Text | Limit | Longest draft |
 | --- | --- | --- |
-| Full description | 4,000 characters | 2,253 (fr-FR) |
+| Full description | 4,000 characters | 2,731 (fr-FR) |
 | Short description | 270 characters | 237 (de-DE) |
-| Features | Up to 20, each up to 200 characters | 15, longest 116 (de-DE) |
-| Keywords | Up to 7, each up to 40 characters, 21 words combined | 7 per locale, at most 15 words (es-ES, pt-BR) |
-| Screenshot captions | One per screenshot, up to 200 characters | 5 per locale |
+| Features | Up to 20, each up to 200 characters | 20, longest 117 (fr-FR) |
+| Keywords | Up to 7, each up to 40 characters, 21 words combined | 7 per locale, at most 11 words (fr-FR, pt-BR) |
+| Screenshot captions | One per screenshot, up to 200 characters | 6 per locale |
 | Release notes (`release-notes/`) | 1,500 characters | About 600 (1.0.0) |
 
 ## Claims to keep true
@@ -41,7 +41,7 @@ Translated wording uses the same terms as the in-app catalogs (`TrayControlForSe
 
 | Field | Value |
 | --- | --- |
-| Product name | Tray Control for Servers in every language, untranslated. Reserved 2026-12-23; lapses if nothing is submitted within three months |
+| Product name | Tray Control for Servers in every language, untranslated. Published since 2026-12-28 |
 | Store ID | `9NCH8BGX7TRD` |
 | Package identity | `DynamicSolutionsCA.TrayControlforServers`; publisher `CN=B55B96A5-F10C-49D3-8D0B-7260EDBE7625` (dev builds use `TechnicallyReal.TrayControlForServers`) |
 | Category | Developer tools > Utilities, as for Tray Control for WSL |
@@ -52,4 +52,4 @@ Translated wording uses the same terms as the in-app catalogs (`TrayControlForSe
 
 ## Screenshots
 
-Five dark-mode screenshots, in caption order: a generated hero in each locale (the headline and subline from `heroHeadline` and `heroSubline` beside the real tray list, enlarged; its caption is the subline), the tray list above the taskbar, the Overview page, a server's page, and the Add a server dialog. The servers and their figures are sample data. How they are captured, rendered and checked is in [store-assets/README.md](../README.md).
+Six dark-mode screenshots, in caption order: a generated hero in each locale (the headline and subline from `heroHeadline` and `heroSubline` beside the real tray list, enlarged; its caption is the subline), the tray list above the taskbar, the Overview page, a server's page, a server's Docker containers, and the Add a server dialog. The servers and their figures are sample data. How they are captured, rendered and checked is in [store-assets/README.md](../README.md).

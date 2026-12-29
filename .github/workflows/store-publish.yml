@@ -75,4 +75,6 @@ jobs:
       # Every listing's screenshots come from store-assets: the hero for that locale first, then the
       # captured screenshots with that locale's captions (D-123). Logos are kept.
       screenshots: true
+      # The rest of the listing text comes from listings.json too (LIST-9).
+      listing_text: true
     secrets: inherit

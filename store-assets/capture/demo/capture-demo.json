@@ -1,9 +1,41 @@
 {
   "servers": {
-    "web": { "os": "Ubuntu 26.04.1 LTS", "cores": 4, "memoryGb": 8, "cpu": 34, "memory": 58, "diskBusy": 14, "readMb": 0.4, "writeMb": 2.1, "receivedMb": 3.2, "sentMb": 42 },
-    "database": { "os": "Debian GNU/Linux 13 (trixie)", "cores": 8, "memoryGb": 32, "cpu": 47, "memory": 86, "diskBusy": 62, "readMb": 38, "writeMb": 22, "receivedMb": 1.8, "sentMb": 4.6 },
-    "media": { "os": "Ubuntu 26.04.1 LTS", "cores": 6, "memoryGb": 16, "cpu": 12, "memory": 42, "diskBusy": 27, "readMb": 6.5, "writeMb": 0.1, "receivedMb": 0.2, "sentMb": 6.8 },
-    "backup": { "os": "Debian GNU/Linux 13 (trixie)", "cores": 2, "memoryGb": 4, "cpu": 6, "memory": 23, "diskBusy": 4, "readMb": 0, "writeMb": 0.3, "receivedMb": 0.3, "sentMb": 0 },
+    "web": { "os": "Ubuntu 26.04.1 LTS", "cores": 4, "memoryGb": 8, "cpu": 34, "memory": 58, "diskBusy": 14, "readMb": 0.4, "writeMb": 2.1, "receivedMb": 3.2, "sentMb": 42, "stackFolder": "/srv/stacks",
+      "partitions": [
+        { "path": "/", "usedGb": 42, "freeGb": 58 },
+        { "path": "/var/lib/docker", "usedGb": 88, "freeGb": 112 }
+      ],
+      "containers": [
+        { "stack": "shop", "service": "app", "image": "registry.example.com/shop/app:3", "health": "healthy", "hasUpdate": true },
+        { "stack": "shop", "service": "cache", "image": "valkey:9", "health": "healthy" },
+        { "stack": "shop", "service": "worker", "image": "registry.example.com/shop/worker:3", "hasUpdate": true },
+        { "stack": "proxy", "service": "traefik", "image": "traefik:v3", "health": "healthy" },
+        { "stack": "monitoring", "service": "grafana", "image": "grafana/grafana:12", "health": "healthy" },
+        { "stack": "monitoring", "service": "prometheus", "image": "prom/prometheus:v3", "health": "healthy" },
+        { "stack": "wiki", "service": "app", "image": "outlinewiki/outline:1", "state": "exited" },
+        { "stack": "wiki", "service": "db", "image": "postgres:18", "state": "exited" }
+      ]
+    },
+    "database": { "os": "Debian GNU/Linux 13 (trixie)", "cores": 8, "memoryGb": 32, "cpu": 47, "memory": 86, "diskBusy": 62, "readMb": 38, "writeMb": 22, "receivedMb": 1.8, "sentMb": 4.6,
+      "partitions": [
+        { "path": "/", "usedGb": 48, "freeGb": 184 },
+        { "path": "/data", "usedGb": 540, "freeGb": 391 }
+      ],
+      "disks": [
+        { "name": "nvme0n1", "busy": 62, "readMb": 38, "writeMb": 22, "model": "Samsung SSD 990 PRO 1TB", "sizeGb": 931, "folder": "/data" },
+        { "name": "sda", "busy": 3, "readMb": 0.1, "writeMb": 0.4, "model": "Samsung SSD 870 EVO 250GB", "sizeGb": 232, "folder": "/" }
+      ]
+    },
+    "media": { "os": "Ubuntu 26.04.1 LTS", "cores": 6, "memoryGb": 16, "cpu": 12, "memory": 42, "diskBusy": 27, "readMb": 6.5, "writeMb": 0.1, "receivedMb": 0.2, "sentMb": 6.8,
+      "partitions": [
+        { "path": "/", "usedGb": 35, "freeGb": 65 }
+      ]
+    },
+    "backup": { "os": "Debian GNU/Linux 13 (trixie)", "cores": 2, "memoryGb": 4, "cpu": 6, "memory": 23, "diskBusy": 4, "readMb": 0, "writeMb": 0.3, "receivedMb": 0.3, "sentMb": 0,
+      "partitions": [
+        { "path": "/", "usedGb": 12, "freeGb": 38 }
+      ]
+    },
     "staging": { "os": "Ubuntu 26.04.1 LTS", "cores": 2, "memoryGb": 4, "cpu": 5, "memory": 30, "diskBusy": 2, "readMb": 0, "writeMb": 0.1, "receivedMb": 0.1, "sentMb": 0.1 }
   }
 }

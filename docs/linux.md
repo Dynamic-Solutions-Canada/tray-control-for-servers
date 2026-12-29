@@ -3,7 +3,7 @@
 
 # Tray Control for Servers on Linux
 
-A native Linux version, delivered as one AppImage on this repo's GitHub Releases, free. It shares the Windows app's version and `v*` tag. It follows [Little Launcher's Linux app](https://github.com/Dynamic-Solutions-Canada/little-launcher/tree/main/linux) in its toolkit, tray, popup placement and updates. First released as 1.1.0, before the matching Windows version: that one waits for the Store to certify 1.0.0.
+A native Linux version, delivered as one AppImage on this repo's GitHub Releases, free. It shares the Windows app's version and `v*` tag. It follows [Little Launcher's Linux app](https://github.com/Dynamic-Solutions-Canada/little-launcher/tree/main/linux) in its toolkit, tray, popup placement and updates. First released as 1.1.0. Versions 1.1.0 to 1.2.0 were for Linux only, while the Store certified the Windows 1.0.0; from 1.3.0 both are released together.
 
 ## The shape
 
@@ -86,4 +86,4 @@ Needs Docker; nothing is installed on the host. The first run builds a Debian 12
 
 ### Checking on a real desktop
 
-Unit tests and previews don't prove the tray, the popup's place, terminals, start at login, sign-out, or restarting into an update. Check those on the `linux` test VM of windows-build-tools, on KDE and on GNOME, before a release. Checked by hand on Ubuntu 26.04 on 2026-12-24: all of them, with a stand-in for GitHub in the update test. Not checked: a screen with scaling, several screens, X11, Fedora, and other desktops.
+Unit tests and previews don't prove the tray, the popup's place, terminals, start at login, sign-out, or restarting into an update. Check those on the `linux` test VM of windows-build-tools, on KDE and on GNOME, before a release. Checked by hand on Ubuntu 26.04 on 2026-12-24: all of them, with a stand-in for GitHub in the update test. Reopening the window maximized was checked for 1.3.0 in virtual sessions of both (`kwin_wayland --virtual` and `gnome-shell --headless`), which leave the VM's own desktop alone. Not checked: a screen with scaling, several screens, X11, Fedora, and other desktops.

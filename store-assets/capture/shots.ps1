@@ -70,15 +70,16 @@ $dataDir = Join-Path $env:LOCALAPPDATA "Packages\$($pkg.PackageFamilyName)\Local
 
 <#
 Put the sample servers in place: the SSH config, their figures, and a settings.json with the app's
-language set to the locale and every server but staging in the list. The app is not running, so it reads
-them at its next start.
+language set to the locale, every server but staging in the list, and checks for newer images on (the
+sample servers answer them, so nothing is contacted). The app is not running, so it reads them at its next
+start.
 #>
 function Set-SampleData {
     $utf8 = New-Object Text.UTF8Encoding $false
     New-Item "$HOME\.ssh", $dataDir -ItemType Directory -Force | Out-Null
     Copy-Item C:\apptest\ssh-config "$HOME\.ssh\config" -Force
     Copy-Item C:\apptest\capture-demo.json (Join-Path $dataDir 'capture-demo.json') -Force
-    $settings = [ordered]@{ SchemaVersion = 0; Language = $Locale; Servers = @('web', 'database', 'media', 'backup' | ForEach-Object { @{ Name = $_ } }) }
+    $settings = [ordered]@{ SchemaVersion = 0; Language = $Locale; CheckImageUpdates = $true; Servers = @('web', 'database', 'media', 'backup' | ForEach-Object { @{ Name = $_ } }) }
     [IO.File]::WriteAllText((Join-Path $dataDir 'settings.json'), ($settings | ConvertTo-Json -Depth 6), $utf8)
     Note "app language: $Locale"
 }
@@ -226,6 +227,47 @@ Start-Sleep -Seconds 2
 Clear-Focus $w 700 80
 Park-Pointer
 Save-LocaleCapture '02-server-dark' $w
+
+# ---- 04 Docker, on a server's page -------------------------------------------------------------------
+<# Scroll the page so that an element's top is at a logical height below the window's top. #>
+function Set-PageScroll($Element, [double]$FromTop) {
+    $canScroll = New-Object System.Windows.Automation.PropertyCondition($UiA::IsScrollPatternAvailableProperty, $true)
+    $page = $w.FindAll('Descendants', $canScroll) |
+        Where-Object {
+            $_.Current.BoundingRectangle.Width -gt (P 500) -and
+            $_.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern).Current.VerticallyScrollable
+        } |
+        Select-Object -First 1
+    if (-not $page) { throw 'the page does not scroll' }
+    $scroll = $page.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
+
+    # An element that is scrolled out of view has no position, so look for it down the page first.
+    for ($at = 0; $at -le 100 -and $Element.Current.BoundingRectangle.IsEmpty; $at += 10) {
+        $scroll.SetScrollPercent(-1, $at)
+        Start-Sleep -Milliseconds 300
+    }
+    if ($Element.Current.BoundingRectangle.IsEmpty) { throw 'the element never came into view' }
+
+    # VerticalViewSize is the visible share of the content, in percent; the scroll position is a share of the rest.
+    $visible = $page.Current.BoundingRectangle.Height
+    $hidden = $visible * 100 / $scroll.Current.VerticalViewSize - $visible
+    $distance = $Element.Current.BoundingRectangle.Y - $w.Current.BoundingRectangle.Y - (P $FromTop)
+    $percent = $scroll.Current.VerticalScrollPercent + $distance * 100 / $hidden
+    $scroll.SetScrollPercent(-1, [Math]::Max([double]0, [Math]::Min([double]100, $percent)))
+    Start-Sleep -Seconds 1
+}
+
+$item = Find-ById $w 'ServerNavItem_web'
+if (-not $item) { throw 'no web navigation item' }
+Invoke-Click $item
+Start-Sleep -Seconds 2
+$stack = Find-ById $w 'Stack_shop'
+if (-not $stack) { throw 'no shop stack' }
+$stack.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
+Start-Sleep -Seconds 1
+Set-PageScroll (Find-ById $w 'StackSearchBox') 110
+Park-Pointer
+Save-LocaleCapture '04-docker-dark' $w
 
 # ---- 03 adding a server ------------------------------------------------------------------------------
 <# Fill a text box in the dialog. #>

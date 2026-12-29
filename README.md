@@ -8,6 +8,13 @@
   See the CPU, memory, disk and network use of your servers in the Windows tray.
 </p>
 
+<!-- Badges follow README-3 (D-134): the store first, then the shared Linux badge copied from app-standards. -->
+<p align="center">
+  <a href="https://apps.microsoft.com/detail/9NCH8BGX7TRD"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get Tray Control for Servers from the Microsoft Store" height="56" align="middle"></a>
+  &nbsp;
+  <a href="https://github.com/Dynamic-Solutions-Canada/tray-control-for-servers/releases/latest"><img src="assets/badges/linux.svg" alt="Download Tray Control for Servers for Linux (AppImage)" height="56" align="middle"></a>
+</p>
+
 <p align="center">
   <img src="store-assets/microsoft/screenshots/en-US/00-hero-dark.png" alt="Tray Control for Servers's name and the headline &quot;Your servers, at a glance.&quot; on a green panel, beside the app's real tray popup, enlarged: this PC and four servers, each with the last minute of its CPU, memory, disk and network use as small graphs, and a Terminal button." width="760">
 </p>
@@ -15,7 +22,9 @@
 <p align="center">
   <img src="store-assets/microsoft/screenshots/en-US/02-overview-dark.png" alt="The Overview page: every server in the list, with its use and a menu" width="250">
   &nbsp;
-  <img src="store-assets/microsoft/screenshots/en-US/03-server-dark.png" alt="A server's page: the last minute of its CPU, memory, disk and network as graphs" width="250">
+  <img src="store-assets/microsoft/screenshots/en-US/03-server-dark.png" alt="A server's page: the last minute of its CPU, memory, disk activity and network as graphs, and its disks" width="250">
+  &nbsp;
+  <img src="store-assets/microsoft/screenshots/en-US/04-docker-dark.png" alt="Docker containers on a server's page, by compose stack" width="250">
 </p>
 
 If you look after a few Linux servers, checking on them usually means opening a terminal for each one. Tray Control for Servers puts the answer in the tray, on Windows and Linux: one click shows how busy every server is right now, and one more opens a terminal on it. It connects over plain SSH, with your own keys, and installs nothing on the servers.
@@ -35,8 +44,8 @@ If you look after a few Linux servers, checking on them usually means opening a 
 
 ## Get it
 
+- **Windows:** US$0.99 on the [Microsoft Store](https://apps.microsoft.com/detail/9NCH8BGX7TRD), with a seven-day free trial. It installs and stays up to date automatically.
 - **Linux:** free. Download the AppImage from the [latest release](https://github.com/Dynamic-Solutions-Canada/tray-control-for-servers/releases/latest), make it executable and run it. It tells you when there is a newer version, and installs it when you say so.
-- **Windows:** on its way to the Microsoft Store. The first version there doesn't have storage and Docker yet; they follow in an update.
 
 To build it yourself, follow the [development guide](docs/development.md), or [the one for Linux](docs/linux.md).
 
