@@ -77,10 +77,10 @@ The harnesses cannot see the screen, `ssh.exe` or Windows. Before a release, ins
 
 ### Test servers
 
-Never test against a real server. A disposable one is an Alpine container with `openssh-server`, a user with a throwaway key, and its port published on `127.0.0.1`; limit it (`--memory 512m --cpus 1`) to check container limits. The test VM reaches it through a reverse tunnel from this machine:
+Never test against a real server. A disposable one is an Alpine container with `openssh-server`, a user with a throwaway key, and its port published on `127.0.0.1`; limit it (`--memory 512m --cpus 1`) to check container limits. The test VM reaches it through a reverse tunnel from this machine, opened in a shell that holds the VM (`app_test_use win11`, then `app_test_lock`):
 
 ```bash
-ssh -N -R 22301:127.0.0.1:22301 win11
+app_test_ssh -N -R 22301:127.0.0.1:22301
 ```
 
 The VM's `.ssh\config` then names `127.0.0.1` port 22301. End the tunnel and remove the containers afterwards.
