@@ -12,8 +12,8 @@ Translated wording uses the same terms as the in-app catalogs (`TrayControlForSe
 
 | Text | Limit | Longest draft |
 | --- | --- | --- |
-| Full description | 4,000 characters | 2,731 (fr-FR) |
-| Short description | 270 characters | 237 (de-DE) |
+| Full description | 4,000 characters | 2,832 (fr-FR) |
+| Short description | 270 characters | 266 (es-ES) |
 | Features | Up to 20, each up to 200 characters | 20, longest 117 (fr-FR) |
 | Keywords | Up to 7, each up to 40 characters, 21 words combined | 7 per locale, at most 11 words (fr-FR, pt-BR) |
 | Screenshot captions | One per screenshot, up to 200 characters | 6 per locale |

@@ -11,7 +11,7 @@
         "accent": "#8B93A1",
         "textFreeFile": "text-free/00-hero-dark.png"
       },
-      "caption": "CPU, memory, disk and network, one click away.",
+      "caption": "CPU, memory, disk and network, one click away. Plus Docker containers and storage.",
       "alt": "Tray Control for Servers's name and the headline \"Your servers, at a glance.\" on a green panel, beside the app's real tray popup, enlarged: this PC and four servers, each with the last minute of its CPU, memory, disk and network use as small graphs, and a Terminal button."
     },
     {
