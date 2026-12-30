@@ -66,10 +66,11 @@ def copy_app(appdir: Path, version: str) -> None:
     shutil.copy2(SOURCE / "packaging/AppRun", appdir)
     shutil.copy2(icon, appdir / f"{APP_ID}.png")
     (appdir / ".DirIcon").symlink_to(f"{APP_ID}.png")
+    # AppImage managers copy this entry; StartupWMClass is how the desktop then knows which windows belong to it.
     entry = appdir / f"{APP_ID}.desktop"
     entry.write_text(
         "[Desktop Entry]\nType=Application\nName=Tray Control for Servers\nExec=AppRun\n"
-        f"Icon={APP_ID}\nTerminal=false\nCategories=System;Monitor;\nX-AppImage-Version={version}\n"
+        f"Icon={APP_ID}\nTerminal=false\nCategories=System;Monitor;\nStartupWMClass={APP_ID}\nX-AppImage-Version={version}\n"
     )
     run("desktop-file-validate", entry)
 

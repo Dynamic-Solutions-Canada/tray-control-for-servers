@@ -52,6 +52,15 @@ Every screen has the Windows app's layout, order, sizes and wording, compared si
 
 Readings, reconnecting, Docker and storage have the Windows app's rules, because the code is the same. The app ID `ca.dynamicsolutions.traycontrolforservers` and the AppImage's name are permanent after the first release: installed copies look for the file by its name.
 
+## With Gear Lever or AppImageLauncher
+
+Both move the AppImage to a folder of their own, rename it and add a menu entry. The app then hides its own entry from its next start, so the menu has one, and shows it again when the other is gone. Start at login follows the file to its new place. The app's own update still works, because it replaces the file it runs from. Two things stay as they are:
+
+- **Gear Lever goes on showing the version it installed** after the app has updated itself, because it notes the version only then.
+- **Removing the app in the manager leaves files behind,** listed below, among them the previous version, which is a full copy of the app.
+
+The AppImage names no update source, so Gear Lever doesn't look for updates by itself and there is only one updater.
+
 ## Where it stores data
 
 The app uses the user's own `ssh` and `~/.ssh/config`, as on Windows. Besides the servers and registries in [development.md](development.md#where-the-app-stores-data), it asks `api.github.com` for this repo's latest release, and downloads from GitHub when the user installs an update. Opening "Our other apps" fetches the public catalogue and its icons from `raw.githubusercontent.com`; nothing is fetched before. The requests name no app version and nothing about the user.
@@ -66,7 +75,7 @@ The app uses the user's own `ssh` and `~/.ssh/config`, as on Windows. Besides th
 | A lock and a socket for one copy at a time | `$XDG_RUNTIME_DIR`, or `~/.cache/ca.dynamicsolutions.traycontrolforservers/` on a system without it |
 | The version before an update | A hidden `.previous` file beside the AppImage |
 
-An AppImage has no uninstaller: deleting the file leaves these behind.
+An AppImage has no uninstaller: deleting the file, or removing it in Gear Lever, leaves these behind.
 
 ## Building
 
@@ -86,4 +95,4 @@ Needs Docker; nothing is installed on the host. The first run builds a Debian 12
 
 ### Checking on a real desktop
 
-Unit tests and previews don't prove the tray, the popup's place, terminals, start at login, sign-out, or restarting into an update. Check those on the `linux` test VM of windows-build-tools, on KDE and on GNOME, before a release. Checked by hand on Ubuntu 26.04 on 2026-12-24: all of them, with a stand-in for GitHub in the update test. Reopening the window maximized was checked for 1.3.0 in virtual sessions of both (`kwin_wayland --virtual` and `gnome-shell --headless`), which leave the VM's own desktop alone. Not checked: a screen with scaling, several screens, X11, Fedora, and other desktops.
+Unit tests and previews don't prove the tray, the popup's place, terminals, start at login, sign-out, or restarting into an update. Check those on the `linux` test VM of windows-build-tools, on KDE and on GNOME, before a release. Checked by hand on Ubuntu 26.04 on 2026-12-24: all of them, with a stand-in for GitHub in the update test. Reopening the window maximized was checked for 1.3.0 in virtual sessions of both (`kwin_wayland --virtual` and `gnome-shell --headless`), which leave the VM's own desktop alone. With Gear Lever 4.6.2, the menu entry, the window's icon and grouping were checked on 2026-12-30 in the same kind of virtual sessions. Our updater was also run on the file it had installed. Not checked: AppImageLauncher, a screen with scaling, several screens, X11, Fedora, and other desktops.

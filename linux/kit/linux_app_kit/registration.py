@@ -2,6 +2,7 @@
 
 import logging
 import os
+import shlex
 from pathlib import Path
 
 from .files import write_private
@@ -29,7 +30,8 @@ def quote_argument(value: str) -> str:
     return '"' + value.replace("\\", "\\\\").replace("%", "%%") + '"'
 
 
-def _entry(identity: AppIdentity, image: Path, arguments: str = "", extra: str = "") -> bytes:
+def _entry(identity: AppIdentity, image: Path, arguments: str = "", extra: str = "", is_hidden: bool = False) -> bytes:
+    """A desktop entry that starts the AppImage. A hidden one isn't in the menu, and leaves the windows to the entry that is."""
     comment = f"Comment={identity.comment}\n" if identity.comment else ""
     return (
         "[Desktop Entry]\n"
@@ -40,7 +42,7 @@ def _entry(identity: AppIdentity, image: Path, arguments: str = "", extra: str =
         f"Icon={identity.app_id}\n"
         "Terminal=false\n"
         f"Categories={identity.categories}\n"
-        f"StartupWMClass={identity.app_id}\n"
+        f"{'NoDisplay=true' if is_hidden else f'StartupWMClass={identity.app_id}'}\n"
         f"{extra}"
     ).encode()
 
@@ -54,15 +56,72 @@ def _write_if_changed(path: Path, content: bytes) -> None:
     write_private(path, content, mode=0o644)
 
 
+def _read_entry(path: Path) -> dict[str, str]:
+    """The keys of a desktop entry's main group, or none when it can't be read."""
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except (OSError, ValueError):
+        return {}
+    keys: dict[str, str] = {}
+    group = ""
+    for line in lines:
+        if line.startswith("["):
+            group = line.strip()
+        elif group == "[Desktop Entry]" and "=" in line and not line.startswith("#"):
+            key, value = line.split("=", 1)
+            keys[key.strip()] = value.strip()
+    return keys
+
+
+def _program(command: str) -> str:
+    """The program an Exec line starts, past an env in front of it, or nothing when the line makes no sense."""
+    try:
+        # As in quote_argument, the file format's own backslashes come off before the argument's.
+        words = shlex.split(command.replace("\\\\", "\\"))
+    except ValueError:
+        return ""
+    if words and os.path.basename(words[0]) == "env":
+        words = [word for word in words[1:] if "=" not in word.split("/", 1)[0]]
+    return words[0].replace("%%", "%") if words else ""
+
+
+def _is_same_file(path: str, image: Path) -> bool:
+    try:
+        return path.startswith("/") and os.path.samefile(path, image)
+    except OSError:
+        return False
+
+
+def _is_in_menu_already(own: Path, image: Path) -> bool:
+    """Whether another entry in the user's menu opens this AppImage, as Gear Lever and AppImageLauncher add one.
+
+    The entries are read because no signal is reliable: Gear Lever sets DESKTOPINTEGRATION only in its own entry,
+    so it is missing when the app starts at sign-in or restarts into an update.
+    """
+    for path in own.parent.glob("*.desktop"):
+        if path == own:
+            continue
+        keys = _read_entry(path)
+        is_shown = "true" not in (keys.get("NoDisplay", "").lower(), keys.get("Hidden", "").lower())
+        if is_shown and _is_same_file(_program(keys.get("Exec", "")), image):
+            return True
+    return False
+
+
 def register(identity: AppIdentity) -> None:
-    """Put the app and its icon in the menu, pointing at the AppImage itself. Follows it when the file was moved."""
+    """Put the app and its icon in the menu, pointing at the AppImage itself. Follows it when the file was moved.
+
+    When an AppImage manager already put it there, this entry is hidden instead of left out. The manager's may not
+    say which windows are its own, and KDE would then tie them to the entry inside the AppImage's temporary mount.
+    """
     image = appimage()
     if image is None:
         return
     data = xdg_folder("XDG_DATA_HOME", ".local/share")
     try:
         _write_if_changed(data / f"icons/hicolor/256x256/apps/{identity.app_id}.png", identity.icon.read_bytes())
-        _write_if_changed(data / f"applications/{identity.app_id}.desktop", _entry(identity, image))
+        own = data / f"applications/{identity.app_id}.desktop"
+        _write_if_changed(own, _entry(identity, image, is_hidden=_is_in_menu_already(own, image)))
     except (OSError, ValueError) as error:
         logger.warning("Couldn't add the app to the menu: %s", error)
 

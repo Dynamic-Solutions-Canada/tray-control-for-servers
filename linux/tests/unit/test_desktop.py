@@ -48,6 +48,38 @@ class RegistrationTests(HomeTest):
         self.assertIn(f'Exec="{moved}"\n', self.menu.read_text())
         self.assertEqual(b"picture", (self.home / ".local/share/icons/hicolor/256x256/apps/ca.example.app.png").read_bytes())
 
+    def test_hidden_while_a_manager_has_an_entry(self):
+        image = self.use_image("my 100% app.appimage")
+        registration.register(self.identity)
+        self.assertNotIn("NoDisplay", self.menu.read_text())
+
+        # As Gear Lever writes it, as AppImageLauncher does, and as this kit quotes it.
+        other = self.menu.with_name("example.desktop")
+        for command in (f"env DESKTOPINTEGRATION=1 '{image}'", f'"{image}" %U', registration.quote_argument(str(image))):
+            other.write_text(f"[Desktop Entry]\nType=Application\nName=Example\nExec={command}\n")
+            registration.register(self.identity)
+            self.assertIn("NoDisplay=true\n", self.menu.read_text(), command)
+            self.assertNotIn("StartupWMClass", self.menu.read_text())
+            subprocess.run(["desktop-file-validate", self.menu], check=True)
+            other.unlink()
+            registration.register(self.identity)
+            self.assertNotIn("NoDisplay", self.menu.read_text())
+
+    def test_unrelated_entries_do_not_hide_it(self):
+        image = self.use_image("app.AppImage")
+        self.menu.parent.mkdir(parents=True)
+        for name, text in {
+            "hidden": f"[Desktop Entry]\nExec={image}\nNoDisplay=true\n",
+            "argument": f"[Desktop Entry]\nExec=editor {image}\n",
+            "action": f"[Desktop Entry]\nExec=editor\n[Desktop Action x]\nExec={image}\n",
+            "gone": "[Desktop Entry]\nExec=/gone.AppImage\n",
+            "broken": '[Desktop Entry]\nExec="\n',
+        }.items():
+            self.menu.with_name(f"{name}.desktop").write_text(text)
+        self.menu.with_name("binary.desktop").write_bytes(b"\xff\xfe")
+        registration.register(self.identity)
+        self.assertNotIn("NoDisplay", self.menu.read_text())
+
     def test_autostart_on_and_off(self):
         image = self.use_image("app.AppImage")
         registration.set_autostart(self.identity, True)
